@@ -41,7 +41,6 @@ export function HospitalApp() {
   const [townFocus, setTownFocus] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [filterFloor, setFilterFloor] = useState<FloorId | "ALL">("F1");
-  const [bootError, setBootError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const returnMode = useRef<GameMode>("walk");
 
@@ -63,7 +62,7 @@ export function HospitalApp() {
           setReady(true);
         })
         .catch((err: unknown) => {
-          setBootError(err instanceof Error ? err.message : String(err));
+          console.error(err);
         });
     }, 30);
     return () => {
@@ -130,12 +129,6 @@ export function HospitalApp() {
         onContextMenu={(e) => e.preventDefault()}
       />
 
-      {bootError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-bg p-6 text-fg">
-          <p className="max-w-md text-sm">Не открылось: {bootError}</p>
-        </div>
-      )}
-
       {snap.mode === "title" && !townOpen && ready && (
         <TitleScreen
           onEnter={enter}
@@ -152,6 +145,7 @@ export function HospitalApp() {
       )}
       {snap.mode !== "title" && !townOpen && (
         <>
+          <div className="max-md:hidden">
           <TopBar
             snap={snap}
             onFloor={(f) => engineRef.current?.setFloor(f)}
@@ -190,6 +184,7 @@ export function HospitalApp() {
             onPick={(f) => engineRef.current?.setFloor(f)}
           />
           <Minimap floor={snap.floor} x={snap.x} y={snap.y} yaw={snap.yaw} />
+          </div>
           <MobileStick active={snap.mode === "walk"} />
         </>
       )}

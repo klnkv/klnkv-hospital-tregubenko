@@ -19,6 +19,9 @@ import type { FloorId, RoomDef, RoomType } from "./types";
 import { roomKit, wallTone, type RoomKit, type WallTone } from "./kits";
 
 const _tmp = new THREE.Object3D();
+const coarsePhone =
+  typeof matchMedia !== "undefined" &&
+  matchMedia("(max-width: 900px), (pointer: coarse)").matches;
 
 function mat(
   color: string,
@@ -56,6 +59,15 @@ function wet(
     env?: number;
   } = {},
 ) {
+  if (coarsePhone) {
+    return mat(color, {
+      map: opts.map,
+      rough: opts.rough,
+      metal: opts.metal,
+      roughMap: opts.roughMap,
+      env: opts.env,
+    });
+  }
   return new THREE.MeshPhysicalMaterial({
     color,
     ...(opts.map ? { map: opts.map } : {}),

@@ -76,35 +76,46 @@ export function mountEngine(
   const moon = new THREE.DirectionalLight(0xc8d4e8, 0.55);
   moon.position.set(-40, 80, 30);
   scene.add(moon);
-  const fill = new THREE.DirectionalLight(0xf0d4a0, 0.18);
+  const fill = new THREE.DirectionalLight(0xf0d4a0, phone ? 0.35 : 0.18);
   fill.position.set(20, 20, 60);
   scene.add(fill);
-  const entry = new THREE.PointLight(0xf3d7a0, 22, 32, 1.6);
+  const entry = new THREE.PointLight(0xf3d7a0, phone ? 8 : 22, 32, 1.6);
   entry.position.set(0, 5.5, 44);
   scene.add(entry);
-  const courtLight = new THREE.PointLight(0x9aaa90, 10, 44, 2);
-  courtLight.position.set(0, 10, 0);
-  scene.add(courtLight);
-  const gateLamp = new THREE.PointLight(0xf3d7a0, 14, 28, 1.8);
+  const gateLamp = new THREE.PointLight(0xf3d7a0, phone ? 6 : 14, 28, 1.8);
   gateLamp.position.set(0, 6.8, 86);
   scene.add(gateLamp);
-  const kppLamp = new THREE.PointLight(0xf3d7a0, 9, 14, 2);
-  kppLamp.position.set(-11, 3.4, 79);
-  scene.add(kppLamp);
-  const driveLamp = new THREE.PointLight(0xf3d7a0, 11, 20, 1.8);
-  driveLamp.position.set(0, 6.6, 58);
-  scene.add(driveLamp);
-  const plazaLamp = new THREE.PointLight(0xf3d7a0, 10, 18, 1.8);
-  plazaLamp.position.set(0, 6.6, 46);
-  scene.add(plazaLamp);
-  const eastGateLamp = new THREE.PointLight(0xf3d7a0, 8, 16, 2);
-  eastGateLamp.position.set(10, 6.6, 86);
-  scene.add(eastGateLamp);
-  const torch = new THREE.SpotLight(0xf6e4b8, 6.5, 24, Math.PI / 6, 0.45, 1.1);
-  torch.position.set(0.15, 0.05, 0.2);
-  torch.target.position.set(0, 0, -6);
-  camera.add(torch);
-  camera.add(torch.target);
+  const extraLamps: Array<[THREE.PointLight, number]> = [];
+  let torch: THREE.SpotLight | null = null;
+  if (!phone) {
+    const courtLight = new THREE.PointLight(0x9aaa90, 10, 44, 2);
+    courtLight.position.set(0, 10, 0);
+    scene.add(courtLight);
+    const kppLamp = new THREE.PointLight(0xf3d7a0, 9, 14, 2);
+    kppLamp.position.set(-11, 3.4, 79);
+    scene.add(kppLamp);
+    const driveLamp = new THREE.PointLight(0xf3d7a0, 11, 20, 1.8);
+    driveLamp.position.set(0, 6.6, 58);
+    scene.add(driveLamp);
+    const plazaLamp = new THREE.PointLight(0xf3d7a0, 10, 18, 1.8);
+    plazaLamp.position.set(0, 6.6, 46);
+    scene.add(plazaLamp);
+    const eastGateLamp = new THREE.PointLight(0xf3d7a0, 8, 16, 2);
+    eastGateLamp.position.set(10, 6.6, 86);
+    scene.add(eastGateLamp);
+    torch = new THREE.SpotLight(0xf6e4b8, 6.5, 24, Math.PI / 6, 0.45, 1.1);
+    torch.position.set(0.15, 0.05, 0.2);
+    torch.target.position.set(0, 0, -6);
+    camera.add(torch);
+    camera.add(torch.target);
+    extraLamps.push(
+      [courtLight, 10],
+      [kppLamp, 9],
+      [driveLamp, 11],
+      [plazaLamp, 10],
+      [eastGateLamp, 8],
+    );
+  }
 
   const world: WorldHandle = createWorld();
   scene.add(world.root);
@@ -113,13 +124,9 @@ export function mountEngine(
   let season: SeasonId = "autumn";
   let weather: WeatherId = "rain";
   const lampBase: Array<[THREE.PointLight, number]> = [
-    [entry, 22],
-    [courtLight, 10],
-    [gateLamp, 14],
-    [kppLamp, 9],
-    [driveLamp, 11],
-    [plazaLamp, 10],
-    [eastGateLamp, 8],
+    [entry, phone ? 8 : 22],
+    [gateLamp, phone ? 6 : 14],
+    ...extraLamps,
   ];
   const outdoorFog = new THREE.FogExp2(0x07080c, 0.011);
 
@@ -209,7 +216,7 @@ export function mountEngine(
     }
     const fall = !inside && mode !== "plan" ? precipOf(weather) : "none";
     world.setPrecip(fall, mode === "walk" && weather === "rain");
-    torch.visible = mode === "walk";
+    if (torch) torch.visible = mode === "walk";
     applySky(inside);
   }
 
