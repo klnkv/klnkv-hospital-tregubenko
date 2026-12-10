@@ -185,6 +185,33 @@ export function HospitalApp() {
           />
           <Minimap floor={snap.floor} x={snap.x} y={snap.y} yaw={snap.yaw} />
           </div>
+          <div className="absolute left-0 right-0 top-0 z-10 flex items-center gap-1.5 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+            <select
+              className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-bg/80 px-2 text-xs text-fg"
+              value={snap.floor}
+              onChange={(e) => engineRef.current?.setFloor(e.target.value as FloorId)}
+            >
+              {FLOOR_ORDER.map((f) => (
+                <option key={f} value={f}>
+                  {FLOOR_LABEL[f]}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => openTown(1)}
+              className="h-11 rounded-sm bg-fg px-3 text-xs font-medium text-accent-fg"
+            >
+              Город
+            </button>
+            <button
+              type="button"
+              onClick={() => setPlanOpen(true)}
+              className="h-11 rounded-sm bg-surface-2 px-3 text-xs text-fg"
+            >
+              Карта
+            </button>
+          </div>
           <MobileStick active={snap.mode === "walk"} />
         </>
       )}
