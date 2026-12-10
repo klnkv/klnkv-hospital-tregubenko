@@ -13,6 +13,17 @@
     />
     <meta name="theme-color" content="#0b0c0a" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      window.addEventListener("unhandledrejection", function (e) {
+        var msg = String((e.reason && e.reason.message) || e.reason || "");
+        if (msg.indexOf("import") === -1 && msg.indexOf("fetch") === -1 && msg.indexOf("module") === -1) return;
+        try {
+          if (sessionStorage.getItem("h6-bust")) return;
+          sessionStorage.setItem("h6-bust", "1");
+        } catch (err) {}
+        location.replace(location.pathname + "?v=" + Date.now());
+      });
+    </script>
   </head>
   <body>
     <div id="root"></div>

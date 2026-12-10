@@ -23,6 +23,8 @@ const coarsePhone =
   typeof matchMedia !== "undefined" &&
   matchMedia("(max-width: 900px), (pointer: coarse)").matches;
 
+const phoneMats = new Map<string, THREE.Material>();
+
 function mat(
   color: string,
   opts: {
@@ -35,6 +37,18 @@ function mat(
     env?: number;
   } = {},
 ) {
+  if (coarsePhone) {
+    const key = `${color}|${opts.emissive ?? ""}|${opts.em ?? 0}|${opts.metal ?? 0}`;
+    const hit = phoneMats.get(key);
+    if (hit) return hit;
+    const m = new THREE.MeshLambertMaterial({
+      color,
+      emissive: opts.emissive ? new THREE.Color(opts.emissive) : 0x000000,
+      emissiveIntensity: opts.em ?? (opts.metal && opts.metal > 0.4 ? 0.15 : 0),
+    });
+    phoneMats.set(key, m);
+    return m;
+  }
   return new THREE.MeshStandardMaterial({
     color,
     ...(opts.map ? { map: opts.map } : {}),
@@ -296,13 +310,15 @@ export function createWorld(): WorldHandle {
     bars.add(x, 1.15, z, dense ? 0.045 : 0.05, 2.3, dense ? 0.045 : 0.05);
     if (dense) tips.add(x, 2.41, z, 1, 1, 1);
   };
-  for (let x = -98; x < -7.5; x += x > -24 ? 0.22 : 0.6) addBar(x, 88, x > -24);
-  for (let x = 7.5; x <= 98; x += x < 24 ? 0.22 : 0.6) addBar(x, 88, x < 24);
-  for (let z = -80; z <= 88; z += 0.6) {
+  const fenceStep = coarsePhone ? 1.5 : 0.6;
+  const fenceDense = coarsePhone ? 0.8 : 0.22;
+  for (let x = -98; x < -7.5; x += x > -24 ? fenceDense : fenceStep) addBar(x, 88, x > -24);
+  for (let x = 7.5; x <= 98; x += x < 24 ? fenceDense : fenceStep) addBar(x, 88, x < 24);
+  for (let z = -80; z <= 88; z += fenceStep) {
     addBar(-98, z);
     addBar(98, z);
   }
-  for (let x = -90; x <= 90; x += 0.6) addBar(x, -80);
+  for (let x = -90; x <= 90; x += fenceStep) addBar(x, -80);
   bars.commit();
   tips.commit();
   mesh(box, fenceM, -52, 2.22, 88, 88, 0.05, 0.05, site);
@@ -1681,7 +1697,7 @@ export function createWorld(): WorldHandle {
   const _rainDir = new THREE.Vector3();
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(max-width: 820px), (pointer: coarse)").matches;
-  const STREAKS = coarse ? 160 : 4800;
+  const STREAKS = coarse ? 48 : 4800;
   const SPLASHES = coarse ? 24 : 320;
   const BOUNCE = coarse ? 16 : 240;
   const RAIN_G = 22;

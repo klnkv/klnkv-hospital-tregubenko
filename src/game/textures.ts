@@ -1,10 +1,25 @@
 import * as THREE from "three";
 
 const cache = new Map<string, THREE.Texture>();
+let flat: THREE.Texture | null = null;
 
 const lite =
   typeof matchMedia !== "undefined" &&
   matchMedia("(max-width: 900px), (pointer: coarse)").matches;
+
+function flatTex(): THREE.Texture {
+  if (flat) return flat;
+  const c = document.createElement("canvas");
+  c.width = c.height = 2;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#9a958c";
+  ctx.fillRect(0, 0, 2, 2);
+  flat = new THREE.CanvasTexture(c);
+  flat.colorSpace = THREE.SRGBColorSpace;
+  flat.wrapS = flat.wrapT = THREE.RepeatWrapping;
+  flat.needsUpdate = true;
+  return flat;
+}
 
 function canvasTex(
   key: string,
@@ -13,23 +28,23 @@ function canvasTex(
   repeat = 4,
   colorSpace: typeof THREE.SRGBColorSpace | typeof THREE.NoColorSpace = THREE.SRGBColorSpace,
 ): THREE.Texture {
-  const use = lite ? Math.min(size, 128) : size;
-  const hit = cache.get(key + (lite ? ":lite" : ""));
+  if (lite) return flatTex();
+  const hit = cache.get(key);
   if (hit) return hit;
   const c = document.createElement("canvas");
-  c.width = c.height = use;
+  c.width = c.height = size;
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  draw(ctx, use);
+  draw(ctx, size);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeat, repeat);
   t.colorSpace = colorSpace;
-  t.anisotropy = lite ? 1 : 8;
-  t.generateMipmaps = !lite;
-  t.minFilter = lite ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
-  cache.set(key + (lite ? ":lite" : ""), t);
+  cache.set(key, t);
   return t;
 }
 
@@ -730,6 +745,10 @@ export function nightEnv(): THREE.CanvasTexture {
 }
 
 export function makeSign(text: string, w = 1024, h = 256): THREE.CanvasTexture {
+  if (lite) {
+    w = 256;
+    h = 64;
+  }
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -810,15 +829,16 @@ export function makeDoorPlate(num: string, title: string, extra = ""): THREE.Can
 }
 
 export function makeLetterB(): THREE.CanvasTexture {
+  const s = lite ? 64 : 512;
   const c = document.createElement("canvas");
-  c.width = c.height = 512;
+  c.width = c.height = s;
   const ctx = c.getContext("2d")!;
-  ctx.clearRect(0, 0, 512, 512);
+  ctx.clearRect(0, 0, s, s);
   ctx.fillStyle = "rgba(28, 32, 30, 0.55)";
-  ctx.font = '700 380px "IBM Plex Serif", serif';
+  ctx.font = `700 ${Math.floor(s * 0.74)}px "IBM Plex Serif", serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("б", 256, 280);
+  ctx.fillText("б", s / 2, s * 0.55);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.premultiplyAlpha = true;
