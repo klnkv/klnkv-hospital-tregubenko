@@ -1669,9 +1669,9 @@ export function createWorld(): WorldHandle {
   const _rainDir = new THREE.Vector3();
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(max-width: 820px), (pointer: coarse)").matches;
-  const STREAKS = coarse ? 700 : 4800;
-  const SPLASHES = coarse ? 80 : 320;
-  const BOUNCE = coarse ? 60 : 240;
+  const STREAKS = coarse ? 160 : 4800;
+  const SPLASHES = coarse ? 24 : 320;
+  const BOUNCE = coarse ? 16 : 240;
   const RAIN_G = 22;
   const WIND_BASE_X = 1.35;
   const WIND_BASE_Z = 5.6;

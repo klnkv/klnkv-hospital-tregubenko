@@ -191,7 +191,8 @@ export function mountEngine(
   }
 
   world.setMassingVisible(true);
-  const interiorBoot = window.setTimeout(() => world.setInteriorFloor(floor), phone ? 700 : 0);
+  let interiorReady = !phone;
+  if (!phone) world.setInteriorFloor(floor);
 
   const held = (): Keys => {
     if (injectKeys) return new Set(injectKeys);
@@ -202,6 +203,10 @@ export function mountEngine(
     const outside = mode === "shot" || mode === "orbit" || mode === "title" || isOutside(floor, x, y);
     const inside = (mode === "walk" || mode === "plan") && !outside;
     world.setMassingVisible(!inside);
+    if (inside && !interiorReady) {
+      interiorReady = true;
+      world.setInteriorFloor(floor);
+    }
     const fall = !inside && mode !== "plan" ? precipOf(weather) : "none";
     world.setPrecip(fall, mode === "walk" && weather === "rain");
     torch.visible = mode === "walk";
@@ -605,7 +610,6 @@ export function mountEngine(
 
   function dispose() {
     cancelAnimationFrame(raf);
-    window.clearTimeout(interiorBoot);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("resize", resize);

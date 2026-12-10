@@ -2,6 +2,10 @@ import * as THREE from "three";
 
 const cache = new Map<string, THREE.Texture>();
 
+const lite =
+  typeof matchMedia !== "undefined" &&
+  matchMedia("(max-width: 900px), (pointer: coarse)").matches;
+
 function canvasTex(
   key: string,
   size: number,
@@ -9,22 +13,23 @@ function canvasTex(
   repeat = 4,
   colorSpace: typeof THREE.SRGBColorSpace | typeof THREE.NoColorSpace = THREE.SRGBColorSpace,
 ): THREE.Texture {
-  const hit = cache.get(key);
+  const use = lite ? Math.min(size, 128) : size;
+  const hit = cache.get(key + (lite ? ":lite" : ""));
   if (hit) return hit;
   const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const ctx = c.getContext("2d")!;
-  draw(ctx, size);
+  c.width = c.height = use;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  draw(ctx, use);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeat, repeat);
   t.colorSpace = colorSpace;
-  t.anisotropy = 16;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = lite ? 1 : 8;
+  t.generateMipmaps = !lite;
+  t.minFilter = lite ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
-  cache.set(key, t);
+  cache.set(key + (lite ? ":lite" : ""), t);
   return t;
 }
 
