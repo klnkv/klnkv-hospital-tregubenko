@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { FLOOR_LABEL, FLOOR_ORDER, FLOOR_PLAN_IMG, TYPE_COLOR, TYPE_LABEL } from "@/game/constants";
 import type { Engine } from "@/game/engine";
 import { allRooms, cx, cy, roomsOn } from "@/game/layout";
-import { findPassage, locById } from "@/game/town";
+import { findPassage } from "@/game/town";
 import { SHOTS, type ShotId } from "@/game/shots";
 import type { FloorId, GameMode, GameSnapshot } from "@/game/types";
 import { TownAtlas } from "@/components/TownAtlas";
 import { FloorDrawnPlan, FLOOR_LAYER_ITEMS, FLOOR_LAYER_VIS } from "@/components/FloorDrawnPlan";
 import { LayerVisibility, useLayerVis } from "@/components/LayerStrip";
 import { usePanZoom } from "@/components/usePanZoom";
-import { LookDevDock } from "@/components/LookDevDock";
 import { PHASES, SEASONS, WEATHERS } from "@/game/atmosphere";
 
 const emptySnap: GameSnapshot = {
@@ -58,6 +57,7 @@ export function HospitalApp() {
           eng = mountEngine(canvas, () => {
             if (eng) setSnap(eng.snapshot());
           });
+          eng.setMode("walk");
           engineRef.current = eng;
           setSnap(eng.snapshot());
           setReady(true);
@@ -129,21 +129,14 @@ export function HospitalApp() {
         className="absolute inset-0 h-full w-full touch-none"
         onContextMenu={(e) => e.preventDefault()}
       />
-      <LookDevDock placement={snap.mode === "title" && !townOpen ? "title" : "hud"} />
 
       {bootError && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-bg p-6 text-fg">
           <p className="max-w-md text-sm">Не открылось: {bootError}</p>
         </div>
       )}
-      {!ready && !bootError && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-bg text-fg">
-          <p className="font-display text-2xl">Больница №6</p>
-          <p className="text-sm text-subtle">Собираем корпус…</p>
-        </div>
-      )}
 
-      {snap.mode === "title" && !townOpen && (
+      {snap.mode === "title" && !townOpen && ready && (
         <TitleScreen
           onEnter={enter}
           onOrbit={() => {
@@ -197,29 +190,6 @@ export function HospitalApp() {
             onPick={(f) => engineRef.current?.setFloor(f)}
           />
           <Minimap floor={snap.floor} x={snap.x} y={snap.y} yaw={snap.yaw} />
-          <BottomHint snap={snap} />
-          {passage && snap.mode === "walk" && (
-            <button
-              onClick={() => openTown(passage.townId)}
-              className="absolute bottom-24 left-1/2 z-10 h-11 -translate-x-1/2 rounded-md border border-accent/50 bg-surface/90 px-4 text-sm text-fg md:bottom-8"
-            >
-              Скрытый переход · F · {locById(passage.townId)?.name}
-            </button>
-          )}
-          {!snap.locked && snap.mode === "walk" && !passage && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center md:bottom-8">
-              <p className="rounded-md border border-border bg-surface/80 px-4 py-2 text-sm text-muted">
-                Нажмите, чтобы осмотреться
-              </p>
-            </div>
-          )}
-          {snap.locked && snap.mode === "walk" && !passage && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center md:hidden">
-              <p className="rounded-md border border-border bg-surface/80 px-4 py-2 text-sm text-muted">
-                Слева — ход · справа — взгляд
-              </p>
-            </div>
-          )}
           <MobileStick active={snap.mode === "walk"} />
         </>
       )}
