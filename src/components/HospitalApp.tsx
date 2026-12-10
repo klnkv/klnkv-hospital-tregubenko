@@ -163,16 +163,6 @@ export function HospitalApp() {
             onClimate={() => setClimateOpen((v) => !v)}
             climateOpen={climateOpen}
           />
-          {climateOpen && (
-            <ClimateSheet
-              phase={snap.phase}
-              season={snap.season}
-              weather={snap.weather}
-              onPhase={(id) => engineRef.current?.setPhase(id)}
-              onSeason={(id) => engineRef.current?.setSeason(id)}
-              onWeather={(id) => engineRef.current?.setWeather(id)}
-            />
-          )}
           {snap.mode === "shot" && (
             <ShotStrip
               current={snap.shotId}
@@ -185,7 +175,7 @@ export function HospitalApp() {
           />
           <Minimap floor={snap.floor} x={snap.x} y={snap.y} yaw={snap.yaw} />
           </div>
-          <div className="absolute left-0 right-0 top-0 z-10 flex items-center gap-1.5 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+          <div className="absolute left-0 right-0 top-0 z-10 flex flex-wrap items-center gap-1.5 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
             <select
               className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-bg/80 px-2 text-xs text-fg"
               value={snap.floor}
@@ -211,7 +201,34 @@ export function HospitalApp() {
             >
               Карта
             </button>
+            <button
+              type="button"
+              onClick={() => setClimateOpen((v) => !v)}
+              className={
+                "h-11 rounded-sm px-3 text-xs " +
+                (climateOpen ? "bg-accent text-accent-fg" : "bg-surface-2 text-fg")
+              }
+            >
+              Погода
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="h-11 rounded-sm bg-surface-2 px-3 text-xs text-fg"
+            >
+              Обновить
+            </button>
           </div>
+          {climateOpen && (
+            <ClimateSheet
+              phase={snap.phase}
+              season={snap.season}
+              weather={snap.weather}
+              onPhase={(id) => engineRef.current?.setPhase(id)}
+              onSeason={(id) => engineRef.current?.setSeason(id)}
+              onWeather={(id) => engineRef.current?.setWeather(id)}
+            />
+          )}
           <MobileStick active={snap.mode === "walk"} />
         </>
       )}
@@ -490,7 +507,7 @@ function ClimateSheet({
     </div>
   );
   return (
-    <div className="absolute left-3 right-3 top-16 z-20 flex max-w-xl flex-col gap-2 rounded-md border border-border bg-bg/90 p-3 shadow-lg backdrop-blur-sm md:left-auto md:right-4">
+    <div className="absolute left-3 right-3 top-28 z-20 flex max-w-xl flex-col gap-2 rounded-md border border-border bg-bg/90 p-3 shadow-lg backdrop-blur-sm md:left-auto md:right-4 md:top-16">
       {row("Сутки", PHASES, phase, (id) => onPhase(id as GameSnapshot["phase"]))}
       {row("Сезон", SEASONS, season, (id) => onSeason(id as GameSnapshot["season"]))}
       {row("Небо", WEATHERS, weather, (id) => onWeather(id as GameSnapshot["weather"]))}
