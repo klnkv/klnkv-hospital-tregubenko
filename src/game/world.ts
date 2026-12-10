@@ -23,7 +23,9 @@ const coarsePhone =
   typeof matchMedia !== "undefined" &&
   matchMedia("(max-width: 900px), (pointer: coarse)").matches;
 
-const phoneMats = new Map<string, THREE.Material>();
+const phoneMats = new Map<string, THREE.MeshLambertMaterial>();
+
+type LitMat = THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
 
 function mat(
   color: string,
@@ -36,7 +38,7 @@ function mat(
     roughMap?: THREE.Texture;
     env?: number;
   } = {},
-) {
+): LitMat {
   if (coarsePhone) {
     const key = `${color}|${opts.emissive ?? ""}|${opts.em ?? 0}|${opts.metal ?? 0}`;
     const hit = phoneMats.get(key);
