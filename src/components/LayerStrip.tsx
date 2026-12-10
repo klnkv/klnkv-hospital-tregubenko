@@ -68,7 +68,24 @@ export function LayerVisibility<K extends string>({
   vis: ReturnType<typeof useLayerVis<K>>;
 }) {
   const [open, setOpen] = useState(true);
+  const [shown, setShown] = useState(true);
   const visible = items.filter((l) => vis.layers[l.id]?.on).length;
+
+  if (!shown) {
+    return (
+      <button
+        type="button"
+        className="absolute left-3 top-3 z-20 h-11 rounded-sm border border-border bg-surface/95 px-3 text-xs text-fg shadow-lg"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => {
+          setShown(true);
+          setOpen(true);
+        }}
+      >
+        Слои
+      </button>
+    );
+  }
 
   return (
     <div
@@ -76,7 +93,7 @@ export function LayerVisibility<K extends string>({
       onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2">
         <button
           type="button"
           className="min-w-0 flex-1 text-left"
@@ -100,6 +117,13 @@ export function LayerVisibility<K extends string>({
           onClick={() => vis.reset()}
         >
           Сброс
+        </button>
+        <button
+          type="button"
+          className="h-10 rounded-sm bg-fg px-2 text-xs font-medium text-accent-fg"
+          onClick={() => setShown(false)}
+        >
+          Скрыть
         </button>
       </div>
       {open && (
