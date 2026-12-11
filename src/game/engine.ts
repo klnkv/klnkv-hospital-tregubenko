@@ -114,19 +114,22 @@ export function mountEngine(
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: !phone,
+    alpha: false,
+    stencil: false,
     powerPreference: phone ? "low-power" : "high-performance",
   });
   renderer.setPixelRatio(phone ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(canvas.clientWidth || 1280, canvas.clientHeight || 720, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.88;
+  renderer.toneMapping = phone ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = phone ? 1 : 0.88;
+  renderer.shadowMap.enabled = false;
   renderer.setClearColor(0x07080c, 1);
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x07080c, 0.011);
 
-  const camera = new THREE.PerspectiveCamera(72, 16 / 9, 0.12, 420);
+  const camera = new THREE.PerspectiveCamera(72, 16 / 9, phone ? 0.25 : 0.12, phone ? 180 : 420);
   scene.add(camera);
   const hemi = new THREE.HemisphereLight(0x8aa0b8, 0x1a120c, 0.45);
   scene.add(hemi);
@@ -379,9 +382,14 @@ export function mountEngine(
     }
   }
 
+  let frameAcc = 0;
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
+    if (phone && document.hidden) {
+      raf = requestAnimationFrame(step);
+      return;
+    }
 
     if (mode === "title") {
       orbitA += dt * 0.08;
@@ -422,7 +430,16 @@ export function mountEngine(
       applyCamera();
     }
 
-    world.tick(dt, camera.position);
+    if (phone && built) {
+      frameAcc += dt;
+      if (frameAcc < 1 / 30) {
+        raf = requestAnimationFrame(step);
+        return;
+      }
+    }
+    const drawDt = phone && built ? frameAcc || dt : dt;
+    if (phone) frameAcc = 0;
+    world.tick(drawDt, camera.position);
     renderer.render(scene, camera);
     if (phone && !built) window.setTimeout(finishWorld, 60);
     raf = requestAnimationFrame(step);

@@ -152,11 +152,11 @@ export function createWorld(): WorldHandle {
   const trackM = <T extends THREE.Material>(m: T) => (mats.push(m), m);
 
   const box = trackG(new THREE.BoxGeometry(1, 1, 1));
-  const cyl = trackG(new THREE.CylinderGeometry(1, 1, 1, 12));
-  const cylFine = trackG(new THREE.CylinderGeometry(1, 1, 1, 24));
+  const cyl = trackG(new THREE.CylinderGeometry(1, 1, 1, coarsePhone ? 6 : 12));
+  const cylFine = trackG(new THREE.CylinderGeometry(1, 1, 1, coarsePhone ? 8 : 24));
   const plane = trackG(new THREE.PlaneGeometry(1, 1));
-  const sphere = trackG(new THREE.SphereGeometry(1, 12, 8));
-  const sphereFine = trackG(new THREE.SphereGeometry(1, 22, 16));
+  const sphere = trackG(new THREE.SphereGeometry(1, coarsePhone ? 6 : 12, coarsePhone ? 4 : 8));
+  const sphereFine = trackG(new THREE.SphereGeometry(1, coarsePhone ? 8 : 22, coarsePhone ? 6 : 16));
 
   const plasterOld = trackM(mat("#b7b09f", { map: tex.plaster("#b7b09f"), rough: 0.72, env: 0.55 }));
   const plasterNew = trackM(mat("#c5c8c6", { map: tex.plaster("#c5c8c6", 10), rough: 0.62, env: 0.5 }));
@@ -289,6 +289,10 @@ export function createWorld(): WorldHandle {
     m.castShadow = false;
     m.receiveShadow = true;
     parent.add(m);
+    if (coarsePhone) {
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+    }
     return m;
   }
 
@@ -549,12 +553,17 @@ export function createWorld(): WorldHandle {
   const bloomY = trackM(mat("#c4a24a", { rough: 0.7 }));
   function addTree(x: number, z: number, h = 3.4, r = 1.8) {
     mesh(cyl, trunkM, x, h * 0.35, z, 0.16 + r * 0.04, h * 0.7, 0.16 + r * 0.04, root);
+    if (coarsePhone) {
+      mesh(box, canopyM, x, h * 0.85, z, r * 1.4, r * 1.1, r * 1.4, root);
+      return;
+    }
     mesh(sphere, canopyM, x, h * 0.85, z, r, r * 0.7, r, root);
     mesh(sphere, canopyM, x + r * 0.35, h * 0.72, z - r * 0.2, r * 0.55, r * 0.4, r * 0.55, root);
   }
   function addBed(x: number, z: number, sx: number, sz: number) {
     mesh(box, grassM, x, 0.08, z, sx, 0.12, sz, root);
-    for (let i = 0; i < 7; i++) {
+    const n = coarsePhone ? 0 : 7;
+    for (let i = 0; i < n; i++) {
       const fx = x + (i / 6 - 0.5) * sx * 0.7;
       const fz = z + ((i % 3) - 1) * sz * 0.22;
       mesh(cyl, (i % 2 ? bloomM : bloomY), fx, 0.28, fz, 0.06, 0.16, 0.06, root);
@@ -586,11 +595,14 @@ export function createWorld(): WorldHandle {
   addBed(10.4, 62, 2.2, 6.5);
 
   const winGeo = trackG(new THREE.BoxGeometry(1.5, 2.1, 0.08));
-  const lit = new THREE.InstancedMesh(winGeo, glassNight, 900);
-  const dark = new THREE.InstancedMesh(winGeo, glassDark, 900);
+  const winCap = coarsePhone ? 280 : 900;
+  const lit = new THREE.InstancedMesh(winGeo, glassNight, winCap);
+  const dark = new THREE.InstancedMesh(winGeo, glassDark, winCap);
   let li = 0;
   let di = 0;
-  const floors = [0, 3.6, 7.2, 10.8, 14.4, 18.0];
+  const floors = coarsePhone ? [3.6, 10.8, 18.0] : [0, 3.6, 7.2, 10.8, 14.4, 18.0];
+  const winX = coarsePhone ? 7 : 3.5;
+  const winZ = coarsePhone ? 7.2 : 3.6;
   const seed = (x: number, y: number) => {
     const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
     return n - Math.floor(n);
@@ -601,25 +613,25 @@ export function createWorld(): WorldHandle {
     _tmp.scale.set(1, 1, 1);
     _tmp.updateMatrix();
     const on = seed(x, y + z) > 0.38;
-    if (on && li < 900) lit.setMatrixAt(li++, _tmp.matrix);
-    else if (di < 900) dark.setMatrixAt(di++, _tmp.matrix);
+    if (on && li < winCap) lit.setMatrixAt(li++, _tmp.matrix);
+    else if (di < winCap) dark.setMatrixAt(di++, _tmp.matrix);
   }
   for (const fz of floors) {
     const wy = fz + 1.45;
-    for (let x = -44; x <= 44; x += 3.5) {
+    for (let x = -44; x <= 44; x += winX) {
       if (Math.abs(x) < 8 && fz < 3.6) continue;
       addWin(x, wy, 36.08, 0);
       if (Math.abs(x) > 10) addWin(x, wy, -36.08, Math.PI);
     }
-    for (let z = -22; z <= 22; z += 3.6) {
+    for (let z = -22; z <= 22; z += winZ) {
       addWin(-48.08, wy, z, Math.PI / 2);
       addWin(48.08, wy, z, -Math.PI / 2);
     }
-    for (let x = -16; x <= 16; x += 3.5) {
+    for (let x = -16; x <= 16; x += winX) {
       addWin(x, wy, 14.08, Math.PI);
       addWin(x, wy, -14.08, 0);
     }
-    for (let z = -12; z <= 12; z += 3.6) {
+    for (let z = -12; z <= 12; z += winZ) {
       addWin(-18.08, wy, z, -Math.PI / 2);
       addWin(18.08, wy, z, Math.PI / 2);
     }
