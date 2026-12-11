@@ -49,6 +49,7 @@ function canvasTex(
 }
 
 function noise(ctx: CanvasRenderingContext2D, size: number, alpha: number) {
+  if (lite) return;
   const img = ctx.getImageData(0, 0, size, size);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {

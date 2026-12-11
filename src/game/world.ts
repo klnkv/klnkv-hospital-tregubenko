@@ -444,7 +444,7 @@ export function createWorld(): WorldHandle {
   root.add(city);
   const cityM = trackM(mat("#14161a", { rough: 1 }));
   const winM = trackM(mat("#000", { emissive: "#d9c48a", em: 0.7 }));
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < (coarsePhone ? 0 : 48); i++) {
     const ang = (i / 48) * Math.PI + 0.2;
     const dist = 140 + (i % 7) * 18;
     const bx = Math.sin(ang) * dist;

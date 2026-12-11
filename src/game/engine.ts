@@ -48,6 +48,63 @@ export type Engine = {
 
 type Keys = Set<string>;
 
+function gateStub(): WorldHandle {
+  const root = new THREE.Group();
+  const interior = new THREE.Group();
+  const massing = new THREE.Group();
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const yardMat = new THREE.MeshBasicMaterial({ color: 0x1c2218 });
+  const driveMat = new THREE.MeshBasicMaterial({ color: 0x2a2c28 });
+  const wallMat = new THREE.MeshBasicMaterial({ color: 0xb7b09f });
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x8a8474 });
+  const postMat = new THREE.MeshBasicMaterial({ color: 0x141614 });
+  const yard = new THREE.Mesh(box, yardMat);
+  yard.position.set(0, -0.05, 40);
+  yard.scale.set(90, 0.1, 160);
+  const drive = new THREE.Mesh(box, driveMat);
+  drive.position.set(0, 0.02, 66);
+  drive.scale.set(14, 0.08, 48);
+  const block = new THREE.Mesh(box, wallMat);
+  block.position.set(0, 8, 0);
+  block.scale.set(36, 16, 24);
+  const wing = new THREE.Mesh(box, wingMat);
+  wing.position.set(22, 6, 4);
+  wing.scale.set(16, 12, 18);
+  const left = new THREE.Mesh(box, postMat);
+  left.position.set(-8, 1.6, 86);
+  left.scale.set(0.4, 3.2, 0.4);
+  const right = left.clone();
+  right.position.x = 8;
+  massing.add(yard, drive, block, wing, left, right);
+  root.add(massing, interior);
+  const noop = () => {};
+  return {
+    root,
+    interior,
+    massing,
+    materials: [],
+    geometries: [box],
+    setInteriorFloor: noop,
+    setMassingVisible: (v) => {
+      massing.visible = v;
+    },
+    setVehicles: noop,
+    attachRain: noop,
+    setPrecip: noop,
+    setClimate: noop,
+    tick: noop,
+    dispose: () => {
+      root.removeFromParent();
+      box.dispose();
+      yardMat.dispose();
+      driveMat.dispose();
+      wallMat.dispose();
+      wingMat.dispose();
+      postMat.dispose();
+    },
+  };
+}
+
 export function mountEngine(
   canvas: HTMLCanvasElement,
   onChange: () => void,
@@ -117,9 +174,10 @@ export function mountEngine(
     );
   }
 
-  const world: WorldHandle = createWorld();
+  let world: WorldHandle = phone ? gateStub() : createWorld();
   scene.add(world.root);
-  world.attachRain(camera);
+  if (!phone) world.attachRain(camera);
+  let built = !phone;
   let phase: DayPhase = "night";
   let season: SeasonId = "autumn";
   let weather: WeatherId = "rain";
@@ -155,6 +213,23 @@ export function mountEngine(
     fill.color.set(look.fill);
     fill.intensity = look.fillIntensity;
     for (const [lamp, base] of lampBase) lamp.intensity = base * look.lamps;
+  }
+
+  function finishWorld() {
+    if (built) return;
+    built = true;
+    try {
+      const next = createWorld();
+      scene.add(next.root);
+      next.attachRain(camera);
+      next.setMassingVisible(true);
+      const old = world;
+      world = next;
+      old.dispose();
+      applySky(false);
+    } catch (err) {
+      console.error(err);
+    }
   }
   if (!phone) {
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -349,6 +424,7 @@ export function mountEngine(
 
     world.tick(dt, camera.position);
     renderer.render(scene, camera);
+    if (phone && !built) window.setTimeout(finishWorld, 60);
     raf = requestAnimationFrame(step);
   }
 
