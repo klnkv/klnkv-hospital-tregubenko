@@ -41,10 +41,15 @@ export function HospitalApp() {
   const [townFocus, setTownFocus] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [filterFloor, setFilterFloor] = useState<FloorId | "ALL">("F1");
+  const [bootError, setBootError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const returnMode = useRef<GameMode>("walk");
 
   useEffect(() => {
+    const mark = window as Window & { __h6?: number };
+    mark.__h6 = 1;
+    const boot = document.getElementById("boot");
+    if (boot) boot.hidden = true;
     const canvas = canvasRef.current;
     if (!canvas) return;
     let eng: Engine | null = null;
@@ -63,6 +68,7 @@ export function HospitalApp() {
         })
         .catch((err: unknown) => {
           console.error(err);
+          setBootError(err instanceof Error ? err.message : "не открылось");
         });
     }, 30);
     return () => {
@@ -128,6 +134,15 @@ export function HospitalApp() {
         className="absolute inset-0 h-full w-full touch-none"
         onContextMenu={(e) => e.preventDefault()}
       />
+      {bootError && (
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="absolute left-1/2 top-1/2 z-30 h-12 -translate-x-1/2 -translate-y-1/2 rounded-md bg-fg px-5 text-sm font-medium text-accent-fg"
+        >
+          Обновить
+        </button>
+      )}
 
       {snap.mode === "title" && !townOpen && ready && (
         <TitleScreen

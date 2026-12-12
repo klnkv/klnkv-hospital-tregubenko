@@ -116,8 +116,9 @@ export function mountEngine(
     antialias: !phone,
     alpha: false,
     stencil: false,
-    powerPreference: phone ? "low-power" : "high-performance",
+    powerPreference: "default",
   });
+  renderer.debug.checkShaderErrors = false;
   renderer.setPixelRatio(phone ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(canvas.clientWidth || 1280, canvas.clientHeight || 720, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -582,8 +583,10 @@ export function mountEngine(
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);
-  window.visualViewport?.addEventListener("resize", resize);
-  window.visualViewport?.addEventListener("scroll", resize);
+  if (!phone) {
+    window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
+  }
   resize();
   canvas.addEventListener(
     "wheel",
