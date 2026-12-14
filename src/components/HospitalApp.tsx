@@ -48,8 +48,6 @@ export function HospitalApp() {
   useEffect(() => {
     const mark = window as Window & { __h6?: number };
     mark.__h6 = 1;
-    const boot = document.getElementById("boot");
-    if (boot) boot.hidden = true;
     const canvas = canvasRef.current;
     if (!canvas) return;
     let eng: Engine | null = null;
@@ -71,6 +69,9 @@ export function HospitalApp() {
           engineRef.current = eng;
           setSnap(eng.snapshot());
           setReady(true);
+          const seen = window as Window & { __h6seen?: number };
+          seen.__h6seen = 1;
+          document.getElementById("boot")?.setAttribute("hidden", "");
         })
         .catch((err: unknown) => {
           console.error(err);

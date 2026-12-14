@@ -55,8 +55,8 @@ function gateStub(): WorldHandle {
   const box = new THREE.BoxGeometry(1, 1, 1);
   const yardMat = new THREE.MeshBasicMaterial({ color: 0x1c2218 });
   const driveMat = new THREE.MeshBasicMaterial({ color: 0x2a2c28 });
-  const wallMat = new THREE.MeshBasicMaterial({ color: 0xb7b09f });
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0x9a9486 });
+  const wallMat = new THREE.MeshBasicMaterial({ color: 0xb7b09f, side: THREE.DoubleSide });
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x9a9486, side: THREE.DoubleSide });
   const postMat = new THREE.MeshBasicMaterial({ color: 0x141614 });
   const roofMat = new THREE.MeshBasicMaterial({ color: 0x3a3c38 });
   const glassMat = new THREE.MeshBasicMaterial({ color: 0xf0d9a0 });
@@ -103,9 +103,7 @@ function gateStub(): WorldHandle {
     materials: [],
     geometries: [box],
     setInteriorFloor: noop,
-    setMassingVisible: (v) => {
-      massing.visible = v;
-    },
+    setMassingVisible: () => {},
     setVehicles: noop,
     attachRain: noop,
     setPrecip: noop,
@@ -201,7 +199,6 @@ export function mountEngine(
   let world: WorldHandle = phone ? gateStub() : createWorld();
   scene.add(world.root);
   if (!phone) world.attachRain(camera);
-  const built = true;
   let phase: DayPhase = "night";
   let season: SeasonId = "autumn";
   let weather: WeatherId = "rain";
@@ -388,6 +385,7 @@ export function mountEngine(
   }
 
   let frameAcc = 0;
+  let drawn = 0;
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
@@ -435,15 +433,16 @@ export function mountEngine(
       applyCamera();
     }
 
-    if (phone && built) {
+    if (phone && drawn > 2) {
       frameAcc += dt;
       if (frameAcc < 1 / 30) {
         raf = requestAnimationFrame(step);
         return;
       }
     }
-    const drawDt = phone && built ? frameAcc || dt : dt;
+    const drawDt = phone && drawn > 2 ? frameAcc || dt : dt;
     if (phone) frameAcc = 0;
+    drawn += 1;
     world.tick(drawDt, camera.position);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(step);
@@ -712,6 +711,8 @@ export function mountEngine(
 
   syncVis();
   applyCamera();
+  renderer.render(scene, camera);
+  drawn = 1;
   raf = requestAnimationFrame(step);
 
   function dispose() {
