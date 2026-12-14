@@ -56,26 +56,44 @@ function gateStub(): WorldHandle {
   const yardMat = new THREE.MeshBasicMaterial({ color: 0x1c2218 });
   const driveMat = new THREE.MeshBasicMaterial({ color: 0x2a2c28 });
   const wallMat = new THREE.MeshBasicMaterial({ color: 0xb7b09f });
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0x8a8474 });
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x9a9486 });
   const postMat = new THREE.MeshBasicMaterial({ color: 0x141614 });
-  const yard = new THREE.Mesh(box, yardMat);
-  yard.position.set(0, -0.05, 40);
-  yard.scale.set(90, 0.1, 160);
-  const drive = new THREE.Mesh(box, driveMat);
-  drive.position.set(0, 0.02, 66);
-  drive.scale.set(14, 0.08, 48);
-  const block = new THREE.Mesh(box, wallMat);
-  block.position.set(0, 8, 0);
-  block.scale.set(36, 16, 24);
-  const wing = new THREE.Mesh(box, wingMat);
-  wing.position.set(22, 6, 4);
-  wing.scale.set(16, 12, 18);
-  const left = new THREE.Mesh(box, postMat);
-  left.position.set(-8, 1.6, 86);
-  left.scale.set(0.4, 3.2, 0.4);
-  const right = left.clone();
-  right.position.x = 8;
-  massing.add(yard, drive, block, wing, left, right);
+  const roofMat = new THREE.MeshBasicMaterial({ color: 0x3a3c38 });
+  const glassMat = new THREE.MeshBasicMaterial({ color: 0xf0d9a0 });
+  const y0 = FLOOR_Z.B1;
+  const yR = FLOOR_Z.R;
+  const H = yR - y0;
+  const yC = (y0 + yR) / 2;
+  const put = (
+    mat: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    sx: number,
+    sy: number,
+    sz: number,
+  ) => {
+    const mesh = new THREE.Mesh(box, mat);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    massing.add(mesh);
+  };
+  put(yardMat, 0, -0.05, 20, 160, 0.1, 200);
+  put(driveMat, 0, 0.02, 66, 14, 0.06, 48);
+  put(wallMat, 0, yC, 30.6, 96, H, 11.2);
+  put(wallMat, 0, yC, -30.6, 96, H, 11.2);
+  put(wallMat, -40.5, yC, 0, 15, H, 50);
+  put(wingMat, 40.5, yC, 0, 15, H, 50);
+  put(wallMat, -55, yC, -4, 14, H, 24);
+  put(wingMat, 55, yC, -4, 14, H, 24);
+  put(wallMat, 0, 4.2, 40.2, 16, 11.2, 8.4);
+  put(roofMat, 0, yR + 0.2, 25, 96, 0.4, 22);
+  put(roofMat, 0, yR + 0.2, -25, 96, 0.4, 22);
+  put(glassMat, 0, 2.2, 45.7, 3.2, 3.4, 0.2);
+  put(postMat, -8, 1.6, 86, 0.4, 3.2, 0.4);
+  put(postMat, 8, 1.6, 86, 0.4, 3.2, 0.4);
   root.add(massing, interior);
   const noop = () => {};
   return {
@@ -101,6 +119,8 @@ function gateStub(): WorldHandle {
       wallMat.dispose();
       wingMat.dispose();
       postMat.dispose();
+      roofMat.dispose();
+      glassMat.dispose();
     },
   };
 }
@@ -181,7 +201,7 @@ export function mountEngine(
   let world: WorldHandle = phone ? gateStub() : createWorld();
   scene.add(world.root);
   if (!phone) world.attachRain(camera);
-  let built = !phone;
+  const built = true;
   let phase: DayPhase = "night";
   let season: SeasonId = "autumn";
   let weather: WeatherId = "rain";
@@ -219,22 +239,6 @@ export function mountEngine(
     for (const [lamp, base] of lampBase) lamp.intensity = base * look.lamps;
   }
 
-  function finishWorld() {
-    if (built) return;
-    built = true;
-    try {
-      const next = createWorld();
-      scene.add(next.root);
-      next.attachRain(camera);
-      next.setMassingVisible(true);
-      const old = world;
-      world = next;
-      old.dispose();
-      applySky(false);
-    } catch (err) {
-      console.error(err);
-    }
-  }
   if (!phone) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     try {
@@ -442,7 +446,6 @@ export function mountEngine(
     if (phone) frameAcc = 0;
     world.tick(drawDt, camera.position);
     renderer.render(scene, camera);
-    if (phone && !built) window.setTimeout(finishWorld, 60);
     raf = requestAnimationFrame(step);
   }
 

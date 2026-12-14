@@ -12,12 +12,12 @@ import { usePanZoom } from "@/components/usePanZoom";
 import { PHASES, SEASONS, WEATHERS } from "@/game/atmosphere";
 
 const emptySnap: GameSnapshot = {
-  mode: "title",
+  mode: "walk",
   floor: "F1",
   roomId: null,
-  roomName: "",
+  roomName: "Ворота",
   x: 0,
-  y: 0,
+  y: -80,
   z: 0,
   yaw: 0,
   speed: 0,
