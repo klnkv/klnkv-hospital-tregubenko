@@ -55,10 +55,16 @@ export function HospitalApp() {
     let eng: Engine | null = null;
     let cancelled = false;
     const id = window.setTimeout(() => {
-      void import("@/game/engine")
-        .then(({ mountEngine }) => {
+      const phone =
+        window.matchMedia("(max-width: 820px)").matches ||
+        window.matchMedia("(pointer: coarse)").matches;
+      const ready = phone
+        ? import("@/game/phone").then((m) => m.mountPhone)
+        : import("@/game/engine").then((m) => m.mountEngine);
+      void ready
+        .then((mount) => {
           if (cancelled || !canvas.isConnected) return;
-          eng = mountEngine(canvas, () => {
+          eng = mount(canvas, () => {
             if (eng) setSnap(eng.snapshot());
           });
           eng.setMode("walk");

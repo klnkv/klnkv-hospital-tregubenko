@@ -391,7 +391,7 @@ export function mountEngine(
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (phone && document.hidden) {
+    if (document.hidden && !phone) {
       raf = requestAnimationFrame(step);
       return;
     }
