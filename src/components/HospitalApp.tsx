@@ -48,39 +48,34 @@ export function HospitalApp() {
   useEffect(() => {
     const mark = window as Window & { __h6?: number };
     mark.__h6 = 1;
+    document.getElementById("boot")?.remove();
     const canvas = canvasRef.current;
     if (!canvas) return;
     let eng: Engine | null = null;
     let cancelled = false;
-    const id = window.setTimeout(() => {
-      const phone =
-        window.matchMedia("(max-width: 820px)").matches ||
-        window.matchMedia("(pointer: coarse)").matches;
-      const ready = phone
-        ? import("@/game/phone").then((m) => m.mountPhone)
-        : import("@/game/engine").then((m) => m.mountEngine);
-      void ready
-        .then((mount) => {
-          if (cancelled || !canvas.isConnected) return;
-          eng = mount(canvas, () => {
-            if (eng) setSnap(eng.snapshot());
-          });
-          eng.setMode("walk");
-          engineRef.current = eng;
-          setSnap(eng.snapshot());
-          setReady(true);
-          const seen = window as Window & { __h6seen?: number };
-          seen.__h6seen = 1;
-          document.getElementById("boot")?.setAttribute("hidden", "");
-        })
-        .catch((err: unknown) => {
-          console.error(err);
-          setBootError(err instanceof Error ? err.message : "не открылось");
+    const phone =
+      window.matchMedia("(max-width: 820px)").matches ||
+      window.matchMedia("(pointer: coarse)").matches;
+    const ready = phone
+      ? import("@/game/phone").then((m) => m.mountPhone)
+      : import("@/game/engine").then((m) => m.mountEngine);
+    void ready
+      .then((mount) => {
+        if (cancelled || !canvas.isConnected) return;
+        eng = mount(canvas, () => {
+          if (eng) setSnap(eng.snapshot());
         });
-    }, 30);
+        eng.setMode("walk");
+        engineRef.current = eng;
+        setSnap(eng.snapshot());
+        setReady(true);
+      })
+      .catch((err: unknown) => {
+        console.error(err);
+        setBootError(err instanceof Error ? err.message : "не открылось");
+      });
     return () => {
       cancelled = true;
-      window.clearTimeout(id);
       eng?.dispose();
     };
   }, []);
