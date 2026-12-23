@@ -1,79 +1,112 @@
-import {
-  BoxGeometry,
-  Color,
-  DirectionalLight,
-  FogExp2,
-  HemisphereLight,
-  Mesh,
-  MeshBasicMaterial,
-  PerspectiveCamera,
-  Scene,
-  WebGLRenderer,
-} from "three";
 import { CC_FIXED_DT, EYE, FLOOR_Z, SPRINT_SPEED, WALK_SPEED } from "./constants";
 import { moveCharacter } from "./controller";
 import { corridorAt, coreRooms, isOutside, roomAt, SPAWN } from "./layout";
 import type { Engine } from "./engine";
 import type { FloorId, GameMode, GameSnapshot } from "./types";
 
-const SKY: Record<string, number> = {
-  dawn: 0xc9846a,
-  day: 0x8eb4d4,
-  sunset: 0xe07040,
-  dusk: 0x3a2a38,
-  night: 0x141820,
-  rain: 0x3a4048,
-  snow: 0xc8d0d8,
-  fog: 0x8a9088,
+const SKY: Record<string, [number, number, number]> = {
+  dawn: [0.79, 0.52, 0.42],
+  day: [0.56, 0.71, 0.83],
+  sunset: [0.88, 0.44, 0.25],
+  dusk: [0.23, 0.16, 0.22],
+  night: [0.08, 0.09, 0.12],
+  rain: [0.23, 0.25, 0.28],
+  snow: [0.78, 0.82, 0.85],
+  fog: [0.54, 0.56, 0.53],
 };
 
+type Box = [number, number, number, number, number, number, number, number, number];
+
 export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Engine {
-  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false });
-  renderer.setPixelRatio(1);
-  renderer.setClearColor(0x141820, 1);
-  const scene = new Scene();
-  scene.fog = new FogExp2(0x141820, 0.012);
-  scene.add(new HemisphereLight(0xc5d0dc, 0x2a241c, 0.9));
-  const sun = new DirectionalLight(0xffe2c0, 0.85);
-  sun.position.set(-30, 40, 20);
-  scene.add(sun);
+  const ctx = canvas.getContext("webgl", {
+    antialias: false,
+    alpha: false,
+    stencil: false,
+    depth: true,
+    powerPreference: "default",
+  });
+  if (!ctx) throw new Error("webgl");
+  const gl: WebGLRenderingContext = ctx;
 
-  const camera = new PerspectiveCamera(72, 1, 0.25, 160);
-  scene.add(camera);
+  const vs = gl.createShader(gl.VERTEX_SHADER)!;
+  gl.shaderSource(
+    vs,
+    "attribute vec3 a;attribute vec3 c;uniform mat4 m;varying vec3 v;void main(){v=c;gl_Position=m*vec4(a,1.0);}",
+  );
+  gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER)!;
+  gl.shaderSource(fs, "precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.0);}");
+  gl.compileShader(fs);
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.bindAttribLocation(prog, 0, "a");
+  gl.bindAttribLocation(prog, 1, "c");
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const uM = gl.getUniformLocation(prog, "m");
 
-  const box = new BoxGeometry(1, 1, 1);
-  const wall = new MeshBasicMaterial({ color: 0xc4bba8 });
-  const wing = new MeshBasicMaterial({ color: 0xa39c8c });
-  const roof = new MeshBasicMaterial({ color: 0x4a4e48 });
-  const yard = new MeshBasicMaterial({ color: 0x243028 });
-  const drive = new MeshBasicMaterial({ color: 0x3a3c36 });
-  const glass = new MeshBasicMaterial({ color: 0xf3d7a0 });
-  const post = new MeshBasicMaterial({ color: 0x1a1c18 });
   const y0 = FLOOR_Z.B1;
   const yR = FLOOR_Z.R;
   const H = yR - y0;
   const yC = (y0 + yR) / 2;
-  const put = (mat: MeshBasicMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
-    const mesh = new Mesh(box, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(sx, sy, sz);
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    scene.add(mesh);
+  const boxes: Box[] = [
+    [0, -0.05, 20, 160, 0.1, 200, 0.14, 0.19, 0.14],
+    [0, 0.02, 66, 14, 0.06, 48, 0.23, 0.24, 0.21],
+    [0, yC, 30.6, 96, H, 11.2, 0.77, 0.73, 0.66],
+    [0, yC, -30.6, 96, H, 11.2, 0.77, 0.73, 0.66],
+    [-40.5, yC, 0, 15, H, 50, 0.77, 0.73, 0.66],
+    [40.5, yC, 0, 15, H, 50, 0.64, 0.61, 0.55],
+    [-55, yC, -4, 14, H, 24, 0.77, 0.73, 0.66],
+    [55, yC, -4, 14, H, 24, 0.64, 0.61, 0.55],
+    [0, 4.2, 40.2, 16, 11.2, 8.4, 0.77, 0.73, 0.66],
+    [0, yR + 0.2, 0, 120, 0.5, 70, 0.29, 0.31, 0.28],
+    [0, 2.2, 45.7, 3.2, 3.4, 0.2, 0.95, 0.84, 0.63],
+    [-8, 1.6, 86, 0.45, 3.4, 0.45, 0.1, 0.11, 0.09],
+    [8, 1.6, 86, 0.45, 3.4, 0.45, 0.1, 0.11, 0.09],
+  ];
+  const data = new Float32Array(boxes.length * 36 * 6);
+  let p = 0;
+  const push = (x: number, y: number, z: number, r: number, g: number, b: number) => {
+    data[p++] = x;
+    data[p++] = y;
+    data[p++] = z;
+    data[p++] = r;
+    data[p++] = g;
+    data[p++] = b;
   };
-  put(yard, 0, -0.05, 20, 160, 0.1, 200);
-  put(drive, 0, 0.02, 66, 14, 0.06, 48);
-  put(wall, 0, yC, 30.6, 96, H, 11.2);
-  put(wall, 0, yC, -30.6, 96, H, 11.2);
-  put(wall, -40.5, yC, 0, 15, H, 50);
-  put(wing, 40.5, yC, 0, 15, H, 50);
-  put(wall, -55, yC, -4, 14, H, 24);
-  put(wing, 55, yC, -4, 14, H, 24);
-  put(wall, 0, 4.2, 40.2, 16, 11.2, 8.4);
-  put(roof, 0, yR + 0.2, 0, 120, 0.5, 70);
-  put(glass, 0, 2.2, 45.7, 3.2, 3.4, 0.2);
-  put(post, -8, 1.6, 86, 0.45, 3.4, 0.45);
-  put(post, 8, 1.6, 86, 0.45, 3.4, 0.45);
+  for (const [cx, cy, cz, sx, sy, sz, r, g, b] of boxes) {
+    const x0 = cx - sx / 2;
+    const x1 = cx + sx / 2;
+    const y0b = cy - sy / 2;
+    const y1b = cy + sy / 2;
+    const z0 = cz - sz / 2;
+    const z1 = cz + sz / 2;
+    const face = (v: number[][]) => {
+      push(v[0][0], v[0][1], v[0][2], r, g, b);
+      push(v[1][0], v[1][1], v[1][2], r, g, b);
+      push(v[2][0], v[2][1], v[2][2], r, g, b);
+      push(v[0][0], v[0][1], v[0][2], r, g, b);
+      push(v[2][0], v[2][1], v[2][2], r, g, b);
+      push(v[3][0], v[3][1], v[3][2], r, g, b);
+    };
+    face([[x0, y0b, z1], [x1, y0b, z1], [x1, y1b, z1], [x0, y1b, z1]]);
+    face([[x1, y0b, z0], [x0, y0b, z0], [x0, y1b, z0], [x1, y1b, z0]]);
+    face([[x0, y1b, z1], [x1, y1b, z1], [x1, y1b, z0], [x0, y1b, z0]]);
+    face([[x0, y0b, z0], [x1, y0b, z0], [x1, y0b, z1], [x0, y0b, z1]]);
+    face([[x0, y0b, z0], [x0, y0b, z1], [x0, y1b, z1], [x0, y1b, z0]]);
+    face([[x1, y0b, z1], [x1, y0b, z0], [x1, y1b, z0], [x1, y1b, z1]]);
+  }
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  const count = boxes.length * 36;
 
   let mode: GameMode = "walk";
   let floor: FloorId = "F1";
@@ -93,31 +126,74 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   let raf = 0;
   let last = performance.now();
   const pointers = new Map<number, { kind: "move" | "look"; x: number; y: number; ox: number; oy: number }>();
+  const mvp = new Float32Array(16);
+  const view = new Float32Array(16);
+  const proj = new Float32Array(16);
 
   function resize() {
     const r = canvas.getBoundingClientRect();
     const w = Math.max(2, Math.round(r.width || window.innerWidth || 390));
     const h = Math.max(2, Math.round(r.height || window.innerHeight || 700));
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    canvas.width = w;
+    canvas.height = h;
+    gl.viewport(0, 0, w, h);
+    const f = 1 / Math.tan((72 * Math.PI) / 360);
+    const aspect = w / h;
+    const near = 0.25;
+    const far = 180;
+    proj.set([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) / (near - far), -1,
+      0, 0, (2 * far * near) / (near - far), 0,
+    ]);
   }
 
-  function paintSky() {
-    const id = weather === "clear" ? phase : weather;
-    const color = SKY[id] ?? SKY.day;
-    renderer.setClearColor(color, 1);
-    (scene.fog as FogExp2).color.set(new Color(color));
-    (scene.fog as FogExp2).density = weather === "fog" ? 0.028 : weather === "clear" && phase === "day" ? 0.006 : 0.012;
+  function sky(): [number, number, number] {
+    if (weather !== "clear") return SKY[weather] ?? SKY.day;
+    return SKY[phase] ?? SKY.day;
   }
 
   function applyCamera() {
     const zUp = FLOOR_Z[floor] + EYE + Math.sin(bob) * (speed > 0.4 ? 0.03 : 0);
-    camera.position.set(x, zUp, -y);
-    const lx = x + -Math.sin(yaw) * Math.cos(pitch);
-    const ly = zUp + Math.sin(pitch);
-    const lz = -y + -Math.cos(yaw) * Math.cos(pitch);
-    camera.lookAt(lx, ly, lz);
+    const ex = x;
+    const ey = zUp;
+    const ez = -y;
+    let bx = Math.sin(yaw) * Math.cos(pitch);
+    let by = -Math.sin(pitch);
+    let bz = Math.cos(yaw) * Math.cos(pitch);
+    const bl = Math.hypot(bx, by, bz) || 1;
+    bx /= bl;
+    by /= bl;
+    bz /= bl;
+    let sx = bz;
+    let sy = 0;
+    let sz = -bx;
+    const sl = Math.hypot(sx, sy, sz) || 1;
+    sx /= sl;
+    sy /= sl;
+    sz /= sl;
+    const ux = by * sz - bz * sy;
+    const uy = bz * sx - bx * sz;
+    const uz = bx * sy - by * sx;
+    view.set([
+      sx, ux, bx, 0,
+      sy, uy, by, 0,
+      sz, uz, bz, 0,
+      -(sx * ex + sy * ey + sz * ez),
+      -(ux * ex + uy * ey + uz * ez),
+      -(bx * ex + by * ey + bz * ez),
+      1,
+    ]);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        mvp[c * 4 + r] =
+          proj[r] * view[c * 4] +
+          proj[4 + r] * view[c * 4 + 1] +
+          proj[8 + r] * view[c * 4 + 2] +
+          proj[12 + r] * view[c * 4 + 3];
+      }
+    }
   }
 
   function tryMove(nx: number, ny: number) {
@@ -133,18 +209,24 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     const fwdY = Math.cos(yaw);
     const rightX = Math.cos(yaw);
     const rightY = Math.sin(yaw);
-    let fx = stick.x * rightX + stick.y * fwdX;
-    let fy = stick.x * rightY + stick.y * fwdY;
-    const len = Math.hypot(fx, fy);
+    let mx = stick.x * rightX + stick.y * fwdX;
+    let my = stick.x * rightY + stick.y * fwdY;
+    const len = Math.hypot(mx, my);
     if (len > 1e-4) {
-      fx /= len;
-      fy /= len;
-      tryMove(x + fx * sp * dt, y + fy * sp * dt);
+      mx /= len;
+      my /= len;
+      tryMove(x + mx * sp * dt, y + my * sp * dt);
       speed = sp;
       bob += dt * 10;
-    } else {
-      speed = 0;
-    }
+    } else speed = 0;
+  }
+
+  function draw() {
+    const [r, g, b] = sky();
+    gl.clearColor(r, g, b, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(uM, false, mvp);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
   }
 
   function step(now: number) {
@@ -164,7 +246,7 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       }
     }
     applyCamera();
-    renderer.render(scene, camera);
+    draw();
     raf = requestAnimationFrame(step);
   }
 
@@ -193,11 +275,11 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   }
 
   function refreshStick() {
-    for (const p of pointers.values()) {
-      if (p.kind !== "move") continue;
+    for (const ptr of pointers.values()) {
+      if (ptr.kind !== "move") continue;
       stick = {
-        x: Math.max(-1, Math.min(1, (p.x - p.ox) / 56)),
-        y: Math.max(-1, Math.min(1, -(p.y - p.oy) / 56)),
+        x: Math.max(-1, Math.min(1, (ptr.x - ptr.ox) / 56)),
+        y: Math.max(-1, Math.min(1, -(ptr.y - ptr.oy) / 56)),
       };
       return;
     }
@@ -208,7 +290,13 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     if (e.pointerType === "mouse") return;
     const r = canvas.getBoundingClientRect();
     const left = e.clientX - r.left < r.width * 0.46;
-    pointers.set(e.pointerId, { kind: left ? "move" : "look", x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY });
+    pointers.set(e.pointerId, {
+      kind: left ? "move" : "look",
+      x: e.clientX,
+      y: e.clientY,
+      ox: e.clientX,
+      oy: e.clientY,
+    });
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
@@ -216,15 +304,15 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     }
   });
   canvas.addEventListener("pointermove", (e) => {
-    const p = pointers.get(e.pointerId);
-    if (!p) return;
-    if (p.kind === "look") {
-      yaw -= (e.clientX - p.x) * 0.004;
-      pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - p.y) * 0.004));
+    const ptr = pointers.get(e.pointerId);
+    if (!ptr) return;
+    if (ptr.kind === "look") {
+      yaw -= (e.clientX - ptr.x) * 0.004;
+      pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - ptr.y) * 0.004));
     }
-    p.x = e.clientX;
-    p.y = e.clientY;
-    if (p.kind === "move") refreshStick();
+    ptr.x = e.clientX;
+    ptr.y = e.clientY;
+    if (ptr.kind === "move") refreshStick();
   });
   const end = (id: number) => {
     pointers.delete(id);
@@ -235,16 +323,15 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   window.addEventListener("resize", resize);
 
   resize();
-  paintSky();
   applyCamera();
-  renderer.render(scene, camera);
+  draw();
   raf = requestAnimationFrame(step);
   onChange();
 
   return {
     snapshot,
-    setMode: (next) => {
-      mode = next === "walk" ? "walk" : "walk";
+    setMode: () => {
+      mode = "walk";
       onChange();
     },
     setFloor: (f) => {
@@ -261,14 +348,12 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     setLabels: () => {},
     setPhase: (id) => {
       phase = id;
-      paintSky();
     },
     setSeason: (id) => {
       season = id;
     },
     setWeather: (id) => {
       weather = id;
-      paintSky();
     },
     setStick: (sx, sy) => {
       stick = { x: sx, y: sy };
@@ -277,15 +362,8 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     dispose: () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
-      box.dispose();
-      wall.dispose();
-      wing.dispose();
-      roof.dispose();
-      yard.dispose();
-      drive.dispose();
-      glass.dispose();
-      post.dispose();
-      renderer.dispose();
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
     },
   };
 }
