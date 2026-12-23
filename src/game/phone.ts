@@ -1,8 +1,9 @@
 import { CC_FIXED_DT, EYE, FLOOR_Z, SPRINT_SPEED, WALK_SPEED } from "./constants";
 import { moveCharacter } from "./controller";
-import { corridorAt, coreRooms, isOutside, roomAt, SPAWN } from "./layout";
+import { contains, corridorAt, coreRooms, cx, cy, isOutside, roomAt, roomsOn, SPAWN } from "./layout";
 import type { Engine } from "./engine";
-import type { FloorId, GameMode, GameSnapshot } from "./types";
+import type { FloorId, GameMode, GameSnapshot, RoomDef } from "./types";
+import type { createPhoneDining } from "./phoneDining";
 
 const SKY: Record<string, [number, number, number]> = {
   dawn: [0.79, 0.52, 0.42],
@@ -130,6 +131,49 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   const view = new Float32Array(16);
   const proj = new Float32Array(16);
 
+  const first = roomsOn("F1").find((r) => r.id === "F1-DINING");
+  const fifth = roomsOn("F5").find((r) => r.id === "F5-WW2");
+  let active: RoomDef | undefined;
+  let dining: ReturnType<typeof createPhoneDining> | undefined;
+  let disposed = false;
+  let loading = false;
+  let release: number | undefined;
+
+  function diningAt(f: FloorId, bx: number, by: number) {
+    const room = f === "F1" ? first : f === "F5" ? fifth : undefined;
+    return room && contains(room, bx, by, 0.28) ? room : undefined;
+  }
+
+  function syncDining() {
+    const next = diningAt(floor, x, y);
+    if (next === active) return;
+    active = next;
+    window.clearTimeout(release);
+    if (!active) {
+      // Restore the original exterior pipeline when stepping into the corridor.
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      project(0.25);
+      if (dining) release = window.setTimeout(() => {
+        dining?.dispose();
+        dining = undefined;
+      }, 12000);
+    } else if (!dining && !loading) {
+      loading = true;
+      void import("./phoneDining").then(({ createPhoneDining }) => {
+        if (disposed || !active) return;
+        dining = createPhoneDining(gl, active);
+        project(0.035);
+      }).catch((error: unknown) => {
+        console.warn("Dining unavailable", error);
+      }).finally(() => { loading = false; });
+    } else if (dining) {
+      project(0.035);
+    }
+  }
+
   function resize() {
     const r = canvas.getBoundingClientRect();
     const w = Math.max(2, Math.round(r.width || window.innerWidth || 390));
@@ -137,9 +181,12 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     canvas.width = w;
     canvas.height = h;
     gl.viewport(0, 0, w, h);
+    project(active && dining ? 0.035 : 0.25);
+  }
+
+  function project(near: number) {
     const f = 1 / Math.tan((72 * Math.PI) / 360);
-    const aspect = w / h;
-    const near = 0.25;
+    const aspect = canvas.width / canvas.height;
     const far = 180;
     proj.set([
       f / aspect, 0, 0, 0,
@@ -156,9 +203,11 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
 
   function applyCamera() {
     const zUp = FLOOR_Z[floor] + EYE + Math.sin(bob) * (speed > 0.4 ? 0.03 : 0);
-    const ex = x;
-    const ey = zUp;
-    const ez = -y;
+    syncDining();
+    const room = dining && active;
+    const ex = room ? x - cx(room) : x;
+    const ey = room ? zUp - FLOOR_Z[room.floor] : zUp;
+    const ez = room ? cy(room) - y : -y;
     let bx = Math.sin(yaw) * Math.cos(pitch);
     let by = -Math.sin(pitch);
     let bz = Math.cos(yaw) * Math.cos(pitch);
@@ -225,6 +274,10 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     const [r, g, b] = sky();
     gl.clearColor(r, g, b, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (active && dining) {
+      dining.draw(mvp, active === fifth);
+      return;
+    }
     gl.uniformMatrix4fv(uM, false, mvp);
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
@@ -258,7 +311,8 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       mode,
       floor,
       roomId: room?.id ?? cor?.id ?? null,
-      roomName: room?.name ?? cor?.name ?? (outside ? "Территория" : "Корпус"),
+      roomName: room?.id === "F5-WW2" ? "Столовая персонала" :
+        room?.name ?? cor?.name ?? (outside ? "Территория" : "Корпус"),
       x,
       y,
       z: FLOOR_Z[floor],
@@ -343,6 +397,13 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       floor = f;
       x = bx;
       y = by;
+      // The catalogue targets the table centre. Enter from the south doorway.
+      const room = diningAt(f, bx, by);
+      if (room && bx === cx(room) && by === cy(room)) {
+        y = room.y0 + 1.45;
+        yaw = 0;
+        pitch = -0.12;
+      }
       onChange();
     },
     setLabels: () => {},
@@ -360,6 +421,9 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     },
     resize,
     dispose: () => {
+      disposed = true;
+      window.clearTimeout(release);
+      dining?.dispose();
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       gl.deleteBuffer(buf);
