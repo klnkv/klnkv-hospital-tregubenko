@@ -1,3 +1,4 @@
+import {startFor,places,placeAt,rampHeight} from "./storyPlaces";
 import * as THREE from "three";
 import {
   CC_FIXED_DT,
@@ -301,7 +302,7 @@ export function mountEngine(
   }
 
   function applyCamera() {
-    const zUp = FLOOR_Z[floor] + EYE;
+    const zUp = FLOOR_Z[floor] + EYE + (floor==="F1"?rampHeight(x,y):0);
     if (mode === "shot") {
       const s = SHOT_BY_ID[shotId];
       camera.fov = s.fov;
@@ -339,9 +340,11 @@ export function mountEngine(
   }
 
   function tryMove(nx: number, ny: number) {
+    const outsideBefore=isOutside(floor,x,y);
     const moved = moveCharacter(floor, x, y, nx - x, ny - y);
     x = moved.x;
     y = moved.y;
+    if(outsideBefore!==isOutside(floor,x,y))syncVis();
   }
 
   function walkPhysics(dt: number) {
@@ -446,6 +449,8 @@ export function mountEngine(
     drawn += 1;
     world.tick(drawDt, camera.position);
     renderer.render(scene, camera);
+    if(floor==="F2"&&canvas.dataset.ward!==world.interior.userData.ward)
+      canvas.dataset.ward=world.interior.userData.ward;
     raf = requestAnimationFrame(step);
   }
 
@@ -659,11 +664,12 @@ export function mountEngine(
   function snapshot(): GameSnapshot {
     const room = roomAt(floor, x, y);
     const cor = corridorAt(floor, x, y);
+    const location=placeAt(floor,x,y);
     return {
       mode,
       floor,
       roomId: room?.id ?? cor?.id ?? null,
-      roomName: room?.id==="F5-WW2"?"Столовая персонала":room?.name ?? cor?.name ?? (floor === "R" ? "Кровля" : "Территория"),
+      roomName: location?places[location].title:room?.id==="F5-WW2"?"Столовая персонала":room?.name ?? cor?.name ?? (floor === "R" ? "Кровля" : "Территория"),
       x,
       y,
       z: FLOOR_Z[floor],
@@ -706,6 +712,8 @@ export function mountEngine(
     world.setInteriorFloor(f);
     x = bx;
     y = by;
+    const entry=startFor(f,bx,by);
+    if(entry){ x=entry.x; y=entry.y; pitch=entry.pitch; yaw=entry.yaw; }
     const room=roomAt(f,bx,by);
     if(room && bx===(room.x0+room.x1)/2 && by===(room.y0+room.y1)/2){
       if(room.id==="F1-DINING"||room.id==="F5-WW2"||room.id==="F1-127"||room.id==="F1-128"){

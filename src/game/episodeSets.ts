@@ -12,12 +12,12 @@ const lead = 0x36393a,
   white = 0xf4f3ec,
   ash = 0x858782;
 const pi = Math.PI;
-// The exterior and archive are local sets. Only staff rooms use catalogue metrics.
+// The archive uses the north wall of the east wing. Preserve the original camera origin.
 export function episodeSet(id: StoryId, dressOnly = false) {
   const k = kit(),
-    { box: b, tube: c, ball, light, decal, root } = k;
+    { box: b, tube: c, light, decal, root } = k;
   const room = roomsOn(id === "F2-TOMA" ? "F2" : "F1").find((r) => r.id === id);
-  const W = room ? rw(room) : 12,
+  const W = room ? rw(room) : id === "archive" ? 12.8 : 12,
     D = room ? rd(room) : 9,
     H = room ? CLEAR_H[room.floor] : 3.45;
   let seed = 229;
@@ -149,20 +149,25 @@ export function episodeSet(id: StoryId, dressOnly = false) {
         d,
         (rand() - 0.5) * 0.15,
       );
-    for (let j = 0; j < 9; j++)
-      b(
-        "paper",
-        ash,
-        x,
-        y + 0.017,
-        z - d * 0.28 + j * d * 0.061,
-        w * (0.42 + rand() * 0.38),
-        0.0018,
-        0.0025,
-      );
+    b("form", white, x, y + 0.017, z, w, 0.0015, d);
+    b(
+      "iron",
+      lead,
+      x - w * 0.37,
+      y + 0.0182,
+      z - d * 0.43,
+      0.025,
+      0.001,
+      0.0028,
+      -0.33,
+    );
   }
   function telephone(x: number, y: number, z: number) {
     b("iron", black, x, y + 0.009, z, 0.087, 0.018, 0.17);
+    b("iron", steel, x + 0.044, y + 0.011, z - 0.032, 0.003, 0.005, 0.021);
+    b("iron", steel, x - 0.044, y + 0.011, z - 0.023, 0.003, 0.005, 0.036);
+    b("iron", ash, x, y + 0.019, z - 0.078, 0.018, 0.002, 0.002);
+    c("iron", ash, x, y + 0.019, z + 0.078, 0.004, 0.002);
     b("shine", 0x4e5153, x, y + 0.019, z, 0.078, 0.003, 0.149);
     for (let i = 0; i < 4; i++)
       b("lamp", wall, x, y + 0.022, z - 0.045 + i * 0.013, 0.048, 0.001, 0.003);
@@ -237,23 +242,19 @@ export function episodeSet(id: StoryId, dressOnly = false) {
       const u = x + (rand() - 0.5) * (w - 0.32),
         y = 1.64 + (rand() - 0.5) * 0.89,
         a = (rand() - 0.5) * 0.31;
-      const dz = z + 0.05 + j * 0.0029;
-      b("paper", j % 2 ? 0xc9c8be : white, u, y, dz, 0.212, 0.298, 0.002, 0, a);
-      for (let m = 0; m < 6; m++) {
-        const off = 0.082 - m * 0.026;
-        b(
-          "paper",
-          ash,
-          u - off * Math.sin(a),
-          y + off * Math.cos(a),
-          dz + 0.0015,
-          0.145,
-          0.005,
-          0.0009,
-          0,
-          a,
-        );
-      }
+      const dz = z + 0.05 + j * 0.00057;
+      b(
+        "form",
+        j % 2 ? 0xc9c8be : white,
+        u,
+        y,
+        dz,
+        0.212,
+        0.298,
+        0.00045,
+        0,
+        a,
+      );
       c(
         "iron",
         black,
@@ -267,10 +268,20 @@ export function episodeSet(id: StoryId, dressOnly = false) {
     }
   }
   if (!dressOnly && id !== "service") {
+    const extra = id === "archive" ? 1.2 : 0;
     const isPost = id === "F2-TOMA";
-    b("stone", 0x585958, 0, -0.092, 0, W + 0.26, 0.18, D + 0.28);
+    b(
+      "stone",
+      0x585958,
+      0,
+      -0.092,
+      extra / 2,
+      W + 0.26,
+      0.18,
+      D + extra + 0.28,
+    );
     const n = Math.round(W / 0.63),
-      m = Math.round(D / 0.63);
+      m = Math.round((D + extra) / 0.63);
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
         const v = 115 + Math.floor(rand() * 15);
@@ -279,10 +290,10 @@ export function episodeSet(id: StoryId, dressOnly = false) {
           v * 0x010101,
           -W / 2 + ((i + 0.5) * W) / n,
           0.002,
-          -D / 2 + ((j + 0.5) * D) / m,
+          -D / 2 + ((j + 0.5) * (D + extra)) / m,
           W / n - 0.006,
           0.009,
-          D / m - 0.006,
+          (D + extra) / m - 0.006,
         );
       }
     for (let s of [-1, 1]) {
@@ -294,12 +305,30 @@ export function episodeSet(id: StoryId, dressOnly = false) {
         [H - 0.056, 0.105, steel],
       ]) {
         const th = h === H ? 0.15 : 0.18;
-        b("stucco", col, s * (W / 2 + 0.072), y, 0, th, h, D + 0.145);
+        b(
+          "stucco",
+          col,
+          s * (W / 2 + 0.072),
+          y,
+          extra / 2,
+          th,
+          h,
+          D + extra + 0.145,
+        );
         if (s !== -1 || !isPost)
-          b("stucco", col, 0, y, s * (D / 2 + 0.072), W, h, th);
+          b(
+            "stucco",
+            col,
+            0,
+            y,
+            s * (D / 2 + 0.072) + (s === 1 ? extra : 0),
+            W,
+            h,
+            th,
+          );
       }
     }
-    b("stucco", 0xb4b5b3, 0, H + 0.074, 0, W, 0.15, D);
+    b("stucco", 0xb4b5b3, 0, H + 0.074, extra / 2, W, 0.15, D + extra);
     if (isPost) {
       b("tile", ash, 0, -0.042, -D / 2 - 1.5, 22, 0.08, 3);
       b("stucco", wall, 0, H + 0.06, -D / 2 - 1.5, 22, 0.12, 3);
@@ -336,7 +365,7 @@ export function episodeSet(id: StoryId, dressOnly = false) {
       b("stucco", wall, 0, (H + 2.22) / 2, -D / 2, 1.2, H - 2.22, 0.16);
       light(0.9, 2.71, -D / 2 - 1.47, 15);
     } else {
-      door(0, D / 2 - 0.03, pi);
+      door(0, D / 2 + extra - 0.03, pi);
       if (id !== "archive") windowAt(0, -D / 2 + 0.025, 2.51);
     }
     for (let x of [-W * 0.23, W * 0.23])
@@ -346,11 +375,11 @@ export function episodeSet(id: StoryId, dressOnly = false) {
   }
   if (id === "service") {
     // The platform is level with the truck bed. A shallow slope continues to the yard.
-    b("stone", 0x565859, 0, -0.48, 0, 34, 0.21, 27);
+    if (!dressOnly) b("stone", 0x565859, 0, -0.48, 0, 34, 0.21, 27);
     b("stone", 0x848786, 0, -0.174, -1.55, 11, 0.39, 5.16);
     b("stone", 0x8e9090, 0, -0.26, 3.49, 3.4, 0.169, 5.07, 0, 0, 0.079);
-    b("stucco", 0x959797, 0, 2.93, -4.26, 33, 6.82, 0.51);
-    for (let i = -9; i <= 9; i++) {
+    b("stucco", 0x959797, 0, 2.93, -4.26, dressOnly ? 11 : 33, 6.82, 0.51);
+    for (let i = dressOnly ? -3 : -9; i <= (dressOnly ? 3 : 9); i++) {
       b("iron", lead, i * 1.82, 2.97, -3.998, 0.026, 6.73, 0.036);
       for (let j = 0; j < 3; j++)
         b(
@@ -365,7 +394,7 @@ export function episodeSet(id: StoryId, dressOnly = false) {
         );
     }
     for (let y of [1.16, 3.21, 5.34])
-      b("stone", 0x636464, 0, y, -3.932, 33, 0.074, 0.142);
+      b("stone", 0x636464, 0, y, -3.932, dressOnly ? 11 : 33, 0.074, 0.142);
     door(0, -3.82, 0, true);
     label("№ 6", 0, 2.916, -3.83, 0.58, 0.245);
     for (let s of [-1, 1]) {
@@ -401,17 +430,78 @@ export function episodeSet(id: StoryId, dressOnly = false) {
           0.002,
           0.169,
         );
-    for (let i = 0; i < 21; i++)
-      ball(
-        "shine",
-        0x404347,
-        rand() * 8 - 4,
-        0.021,
-        rand() * 3.8 - 3.2,
-        0.12 + rand() * 0.49,
-        0.003,
-        0.04 + rand() * 0.22,
-      );
+    // Broken, shallow edges for rainwater. Keep the platform grain visible.
+    const wet = new T.MeshStandardMaterial({
+      color: 0x45494a,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.49,
+      depthWrite: false,
+    });
+    for (let i = 0; i < 18; i++) {
+      const shape = new T.Shape();
+      const px = rand() * 8 - 4,
+        pz = rand() * 3.45 - 3.06,
+        w = 0.095 + rand() * 0.46,
+        d = 0.05 + rand() * 0.228;
+      const phase = rand() * Math.PI * 2;
+      for (let j = 0; j <= 48; j++) {
+        const u = (j / 48) * Math.PI * 2;
+        const r =
+          0.8 +
+          0.14 * Math.cos(5 * u + phase) +
+          0.12 * Math.sin(3 * u) +
+          0.045 * Math.sin(13 * u + phase);
+        const a = r * w * Math.cos(u),
+          e = d * r * Math.sin(u);
+        if (j === 0) shape.moveTo(a, e);
+        else shape.lineTo(a, e);
+      }
+      const patch = new T.Mesh(new T.ShapeGeometry(shape), wet);
+      patch.rotation.x = -Math.PI / 2;
+      patch.position.set(px, 0.0218 + i * 0.000013, pz);
+      patch.receiveShadow = true;
+      root.add(patch);
+    }
+    // Drain grate at the foot of the canopy, anchor bolts and expansion joints.
+    for (const side of [-1, 1]) {
+      const x = side * 3.12;
+      b("iron", lead, x, 0.035, -0.55, 0.258, 0.018, 0.258);
+      for (const a of [-1, 1])
+        for (const d of [-1, 1])
+          c(
+            "iron",
+            steel,
+            x + a * 0.096,
+            0.047,
+            -0.55 + d * 0.096,
+            0.013,
+            0.017,
+          );
+      b("iron", black, side * 2.43, 0.022, 0.667, 1.24, 0.005, 0.243);
+      for (let i = 0; i < 31; i++)
+        b(
+          "iron",
+          ash,
+          side * 2.43 - 0.592 + i * 0.0395,
+          0.026,
+          0.667,
+          0.018,
+          0.008,
+          0.23,
+        );
+      for (let j = 0; j < 3; j++)
+        b(
+          "stone",
+          lead,
+          side * (0.98 + j * 1.67),
+          0.0213,
+          -1.4,
+          0.006,
+          0.0005,
+          4.81,
+        );
+    }
     const truck = kit(),
       q = truck.box,
       t = truck.tube;
@@ -467,6 +557,19 @@ export function episodeSet(id: StoryId, dressOnly = false) {
     }
     for (let j = 0; j < 7; j++)
       q("oak", 0xb0a28c, -0.45 + j * 0.15, 1.519, -0.07, 0.145, 0.029, 1.71);
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 8; j++)
+        for (const z of [-0.811, 0.662]) {
+          t("iron", lead, side * 0.528, 0.45 + j * 0.14, z, 0.008, 0.008, "x");
+          t("iron", steel, side * 0.533, 0.45 + j * 0.14, z, 0.004, 0.003, "x");
+        }
+      for (const z of [-0.55, 0.41])
+        for (const y of [0.442, 1.097, 1.136, 1.451])
+          t("iron", wall, side * 0.608, y, z, 0.009, 0.012, "x");
+      for (const y of [0.435, 1.457])
+        for (const z of [-0.883, 0.743])
+          t("iron", lead, side * 0.576, y, z, 0.011, 0.019, "x");
+    }
     const cart = truck.finish();
     cart.name = "crate";
     cart.position.set(0.1, 0.021, -1.29);
@@ -489,6 +592,15 @@ export function episodeSet(id: StoryId, dressOnly = false) {
         for (let y of [0.21, 1.73])
           for (let i = 0; i < 5; i++)
             b("iron", lead, s * 2.63, y + i * 0.033, z, 0.019, 0.013, 0.294);
+        for (const y of [0.363, 1.556]) {
+          c("iron", steel, s * 2.617, y, z - 0.244, 0.013, 0.107);
+          for (const d of [-1, 1])
+            c("iron", lead, s * 2.617, y + d * 0.037, z - 0.244, 0.014, 0.008);
+        }
+        c("iron", steel, s * 2.584, 1.023, z + 0.152, 0.022, 0.008, "x");
+        b("iron", black, s * 2.579, 1.023, z + 0.152, 0.004, 0.021, 0.005);
+        for (const d of [-1, 1])
+          c("iron", lead, s * 2.608, 1.539, z + d * 0.069, 0.005, 0.012, "x");
         b("iron", black, s * 2.618, 1.018, z + 0.152, 0.065, 0.165, 0.035);
         b("iron", wall, s * 2.624, 1.538, z, 0.023, 0.088, 0.166);
       }
@@ -530,6 +642,18 @@ export function episodeSet(id: StoryId, dressOnly = false) {
         0.523,
         j * 0.035,
       );
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 3; j++)
+        b(
+          "cloth",
+          ash,
+          1.7,
+          0.47 + i * 0.052 + j * 0.004,
+          1.436,
+          0.366,
+          0.0018,
+          0.006,
+        );
     telephone(1.65, 0.457, 1.666);
   } else if (id === "F1-128") {
     table(0, 0, 2.54, 1.15);
@@ -537,18 +661,37 @@ export function episodeSet(id: StoryId, dressOnly = false) {
     chair(0.56, 0.918);
     telephone(0.53, 0.795, 0.257);
     paper(-0.68, 0.795, -0.021);
+    const cut = new T.LatheGeometry(
+      [
+        [0.001, 0],
+        [0.019, 0.012],
+        [0.02, 0.014],
+        [0.012, 0.021],
+        [0, 0.021],
+      ].map(([r, y]) => new T.Vector2(r, y)),
+      10,
+    ).toNonIndexed();
+    const tones: number[] = [];
+    for (let i = 0; i < cut.attributes.position.count; i += 3) {
+      const v = [0.12, 0.75, 0.42, 0.97, 0.22, 0.6, 0.34][((i / 3) * 5) % 7];
+      for (let j = 0; j < 3; j++) tones.push(v * 0.94, v * 0.98, v);
+    }
+    cut.setAttribute("color", new T.Float32BufferAttribute(tones, 3));
     const jewel = new T.Mesh(
-      new T.OctahedronGeometry(0.025),
+      cut,
       new T.MeshStandardMaterial({
         color: 0xffffff,
-        roughness: 0.02,
-        metalness: 0.48,
-        emissive: 0x989898,
+        vertexColors: true,
+        roughness: 0.045,
+        metalness: 0.28,
+        emissive: 0x151515,
         flatShading: true,
+        side: T.DoubleSide,
       }),
     );
-    jewel.position.set(0.037, 0.811, 0.202);
-    jewel.rotation.z = 0.79;
+    jewel.position.set(0.037, 0.807, 0.202);
+    jewel.rotation.z = 0.69;
+    jewel.castShadow = true;
     root.add(jewel);
     b("cloth", 0x282929, 0, 0.797, 0.2, 0.279, 0.004, 0.22);
     c("iron", lead, -0.92, 0.82, -0.314, 0.135, 0.05);
@@ -614,8 +757,70 @@ export function episodeSet(id: StoryId, dressOnly = false) {
     b("iron", steel, 0.316, 1.13, -1.161, 0.544, 0.02, 0.38);
     for (let i of [-1, 1])
       b("iron", steel, 0.316, 1.15, -1.161 + i * 0.18, 0.544, 0.04, 0.016);
-    c("enamel", white, 0.254, 1.163, -1.151, 0.121, 0.044);
-    c("enamel", white, 0.482, 1.207, -1.221, 0.049, 0.134);
+    const ceramic = new T.MeshStandardMaterial({
+      color: 0xe9ebe8,
+      roughness: 0.28,
+      side: T.DoubleSide,
+    });
+    function vessel(x: number, z: number, profile: number[][]) {
+      const mesh = new T.Mesh(
+        new T.LatheGeometry(
+          profile.map(([r, y]) => new T.Vector2(r, y)),
+          48,
+        ),
+        ceramic,
+      );
+      mesh.position.set(x, 1.14, z);
+      mesh.castShadow = mesh.receiveShadow = true;
+      root.add(mesh);
+    }
+    vessel(0.254, -1.151, [
+      [0, 0],
+      [0.069, 0],
+      [0.071, 0.005],
+      [0.089, 0.012],
+      [0.118, 0.035],
+      [0.121, 0.039],
+      [0.118, 0.042],
+      [0.111, 0.041],
+      [0.079, 0.018],
+      [0.062, 0.012],
+      [0, 0.012],
+    ]);
+    vessel(0.482, -1.221, [
+      [0, 0],
+      [0.04, 0],
+      [0.049, 0.123],
+      [0.05, 0.131],
+      [0.047, 0.134],
+      [0.044, 0.131],
+      [0.043, 0.119],
+      [0.036, 0.008],
+      [0, 0.008],
+    ]);
+    const ear = new T.Mesh(
+      new T.TorusGeometry(0.033, 0.005, 8, 36, Math.PI * 1.18),
+      ceramic,
+    );
+    ear.position.set(0.515, 1.214, -1.213);
+    ear.rotation.z = -1.82;
+    ear.castShadow = true;
+    root.add(ear);
+    for (const side of [-1, 1]) {
+      b("iron", steel, 0.316 + side * 0.265, 1.15, -1.161, 0.014, 0.04, 0.347);
+      c("iron", lead, 0.316, 1.17, -1.161 + side * 0.18, 0.005, 0.548, "x");
+    }
+    for (const x of [0.254, 0.482]) {
+      const z = x === 0.254 ? -1.151 : -1.221,
+        r = x === 0.254 ? 0.117 : 0.048;
+      const rim = new T.Mesh(
+        new T.TorusGeometry(r, 0.0016, 6, 52),
+        new T.MeshStandardMaterial({ color: 0x454747 }),
+      );
+      rim.position.set(x, x === 0.254 ? 1.182 : 1.274, z);
+      rim.rotation.x = Math.PI / 2;
+      root.add(rim);
+    }
     for (let s of [-1, 1])
       for (let j = 0; j < 3; j++) {
         const x = s * (2.37 + j * 1.033);
@@ -739,6 +944,8 @@ export function episodeSet(id: StoryId, dressOnly = false) {
             );
       }
     board(-0.752, -4.297, 3.51, 116);
+    for (const x of [-0.877, -0.627])
+      c("iron", lead, x, 2.643, -4.182, 0.005, 0.014, "z");
     decal(-0.752, 2.551, -4.187, 0.297, 0.21, "sets/archive.svg");
     table(-0.374, -2.489, 2.405, 1.121);
     chair(-0.921, -1.582);
@@ -757,6 +964,49 @@ export function episodeSet(id: StoryId, dressOnly = false) {
         0.328,
         j * 0.025,
       );
+    for (const x of [-4.96, -3.13, 3.13, 4.96])
+      for (const z of [-3.45, -1.653, 0.144, 1.941]) {
+        for (const s of [-1, 1])
+          for (let i = 0; i < 7; i++)
+            c(
+              "iron",
+              steel,
+              x + s * 0.873,
+              0.11 + 0.404 * i,
+              z + 0.301,
+              0.011,
+              0.014,
+              "z",
+            );
+        for (let j = 0; j < 6; j++) {
+          if ((j + Math.round(x)) % 3 === 0) continue;
+          for (let m = 0; m < 4; m++) {
+            const u = x - 0.654 + m * 0.435;
+            for (let i = 0; i < 3; i++)
+              b(
+                "paper",
+                0x686962,
+                u - 0.018,
+                0.265 + j * 0.404 + i * 0.013,
+                z + 0.254,
+                0.099 - 0.013 * i,
+                0.003,
+                0.002,
+              );
+            for (const d of [-1, 1])
+              c(
+                "iron",
+                lead,
+                u + d * 0.178,
+                0.261 + j * 0.404,
+                z + 0.249,
+                0.007,
+                0.009,
+                "z",
+              );
+          }
+        }
+      }
     const entry = kit();
     entry.box("iron", lead, 1.413, 1.11, -4.016, 1.28, 2.22, 0.119);
     entry.box("oak", 0x737371, 1.413, 1.073, -3.93, 1.119, 2.14, 0.084);
@@ -784,6 +1034,7 @@ export function episodeSet(id: StoryId, dressOnly = false) {
     reveal.visible = false;
     root.add(reveal);
   }
+  if (dressOnly && id === "archive") light(0.4, 2.88, -1.48, 10, 6.4);
   root.name = id;
   return k.finish();
 }

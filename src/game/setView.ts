@@ -65,6 +65,27 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
     }
     draw();
   }
+  const focus = (label: string, target: Point) => {
+    const fovs: Record<string, number> = {
+      Колпак: 10,
+      Стенд: 9,
+      Телефон: 11,
+      Камень: 9,
+      Ящик: 36,
+      Поднос: 21,
+      Дело: 21,
+      Раковина: 21,
+      Таз: 31,
+      Тележка: 30,
+      Стол: 43,
+      Следы: 42,
+      Коридор: 30,
+    };
+    const f = fovs[label] ?? 52;
+    cam.fov = Math.min(95, cam.aspect < 0.85 ? f * 1.5 : f);
+    cam.updateProjectionMatrix();
+    aim(target);
+  };
   const aim = (target: Point) => {
     const [x, y, z] = target.map((v, i) => v - info.eye[i]);
     yaw = Math.atan2(-x, -z);
@@ -116,6 +137,13 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   let pointer: number | undefined,
     px = 0,
     py = 0;
+  canvas.onwheel = (e) => {
+    if (orbit) return;
+    e.preventDefault();
+    cam.fov = T.MathUtils.clamp(cam.fov * Math.exp(e.deltaY * 0.0015), 7, 95);
+    cam.updateProjectionMatrix();
+    draw();
+  };
   canvas.onpointerdown = (e) => {
     if (!orbit && pointer == null) {
       pointer = e.pointerId;
@@ -126,8 +154,12 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   };
   canvas.onpointermove = (e) => {
     if (!orbit && pointer === e.pointerId) {
-      yaw += (e.clientX - px) * 0.005;
-      pitch = T.MathUtils.clamp(pitch + (e.clientY - py) * 0.005, -1.49, 1.49);
+      yaw += (e.clientX - px) * 0.005 * Math.min(1, cam.fov / 60);
+      pitch = T.MathUtils.clamp(
+        pitch + (e.clientY - py) * 0.005 * Math.min(1, cam.fov / 60),
+        -1.49,
+        1.49,
+      );
       px = e.clientX;
       py = e.clientY;
       render();
@@ -175,6 +207,8 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
       cancelAnimationFrame(frame);
       current = 0;
       grip.rotation.z = 0;
+      cam.fov = cam.aspect < 0.8 ? 84 : 64;
+      cam.updateProjectionMatrix();
       if (value) aim([1.4, 1.41, -3.9]);
       else aim(info.aim);
       const animate = (time: number) => {
@@ -189,6 +223,20 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   }
   return {
     ready,
+    focus,
+    walk(x: number, y: number, z: number, a: number, p: number) {
+      if (
+        cam.position.x === x &&
+        cam.position.y === y &&
+        cam.position.z === z &&
+        cam.rotation.y === a &&
+        cam.rotation.x === p
+      )
+        return;
+      cam.position.set(x, y, z);
+      cam.rotation.set(p, a, 0, "YXZ");
+      draw();
+    },
     aim,
     reset,
     toggle,

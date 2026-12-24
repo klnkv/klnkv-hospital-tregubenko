@@ -4,7 +4,7 @@ import { PASSAGES } from "@/game/town";
 import type { FloorId, RoomDef } from "@/game/types";
 import { fullVis, type LayerVis } from "@/components/LayerStrip";
 
-const PAD = 8;
+const PAD = 18;
 const VB_W = MAIN_W + PAD * 2;
 const VB_H = MAIN_D + PAD * 2;
 
@@ -175,6 +175,10 @@ export function FloorDrawnPlan({
         </g>
       )}
 
+      {layers.labels.on && floor==="F1" && <g transform={`translate(${sx(-30)},${sy(-40.35)})`}>
+        <path d="M-5.5 -3.7 H5.5 V1 H1.7 V6 H-1.7 V1 H-5.5 Z" stroke="#f8cf82" strokeWidth=".13" fill="#564931"/>
+        <text textAnchor="middle" y="-.93" fontSize="1.46" fill="#ffe7bc">Рампа</text>
+      </g>}
       {marker && (
         <g transform={`translate(${sx(marker.x)},${sy(marker.y)}) rotate(${(-marker.yaw * 180) / Math.PI})`}>
           <circle r="1.1" fill="#e6e2d6" />
@@ -223,7 +227,7 @@ function RoomGlyph({ r, floor, labels }: { r: RoomDef; floor: FloorId; labels: b
           stroke="#0b0c0a"
           strokeWidth="0.28"
         >
-          {r.name.length > 18 ? r.id.replace(`${floor}-`, "") : r.name}
+          {r.id==="F2-204"?"№12":r.id==="F5-EW2"?"Архив Жеки":r.name.length > 18 ? r.id.replace(`${floor}-`, "") : r.name}
         </text>
       )}
       {labels && w > 3 && h > 1.6 && w <= 5 && (

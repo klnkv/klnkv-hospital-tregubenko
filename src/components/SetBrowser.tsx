@@ -144,7 +144,7 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
                 <button
                   key={name}
                   disabled={!!msg}
-                  onClick={() => engine.current?.aim(v)}
+                  onClick={() => engine.current?.focus(name, v)}
                 >
                   {name}
                 </button>
@@ -174,8 +174,10 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
               </small>
               <span>Потяните для поворота</span>
             </div>
-            {key.startsWith("F") && (
-              <button onClick={() => onWalk(key)}>Войти ›</button>
+            {!city && (
+              <button disabled={!!msg} onClick={() => onWalk(key)}>
+                Войти ›
+              </button>
             )}
             <button aria-label="Следующая" onClick={() => next(1)}>
               →

@@ -1,3 +1,4 @@
+import { tableTrim } from "./tableTrim";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -6,7 +7,7 @@ import { furniture } from "./phoneDiningLayout";
 import { buildTownSet } from "./townSets";
 import { ids, titles, type SiteId } from "./townStudyMap";
 import { episodeSet, type StoryId } from "./episodeSets";
-import { surface, type Point } from "./setKit";
+import { surface, finishMaterial, type Point } from "./setKit";
 
 export type SetKey = StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId;
 export type SceneInfo = {
@@ -21,7 +22,7 @@ export const scenes: SceneInfo[] = [
   {
     key: "service",
     title: "Служебный вход",
-    area: "02  /  Ящик",
+    area: "02  /  F1-SOUTH",
     eye: [2.46, 1.58, 0.81],
     aim: [0, 1.28, -1.68],
     marks: [
@@ -57,12 +58,12 @@ export const scenes: SceneInfo[] = [
   {
     key: "ward",
     title: "Палата №12",
-    area: "05 · 06 · 09  /  Одна точка",
+    area: "05 · 06 · 09  /  F2-204",
     eye: [3.36, 1.53, -2.11],
     aim: [3.3, 1.26, -7.14],
     marks: [
       ["Таз", [4.6, 0.88, -3.17]],
-      ["Раковина", [6.47, 0.86, -2.29]],
+      ["Раковина", [6.41, 0.69, -2.2]],
       ["Окна", [3.4, 1.71, -10]],
       ["Дверь", [3.4, 1.6, 0]],
     ],
@@ -82,12 +83,12 @@ export const scenes: SceneInfo[] = [
   {
     key: "archive",
     title: "Архив Жеки",
-    area: "08 · 10  /  Больница №6",
+    area: "08 · 10  /  F5-EW2",
     eye: [0.24, 1.54, -0.83],
     aim: [-0.15, 1.54, -3.33],
     marks: [
       ["Дело", [-0.43, 0.81, -2.38]],
-      ["Стенд", [-0.752, 2.52, -4.13]],
+      ["Стенд", [-0.752, 2.551, -4.187]],
       ["Стеллажи", [-3.2, 1.61, -1.6]],
       ["Стена", [1.41, 1.36, -3.91]],
     ],
@@ -100,6 +101,7 @@ export const scenes: SceneInfo[] = [
     aim: [0, 1.2, 0.03],
     marks: [
       ["Стол", [0, 0.93, 0]],
+      ["Колпак", [0, 0.94, 0.02]],
       ["Буфет", [4, 1.34, -4.69]],
       ["Шторы", [-6, 1.5, 0]],
     ],
@@ -173,7 +175,14 @@ async function dining(staff: boolean) {
     dark,
     velvet: staff ? 0x76bfea : 0xffffff,
   };
-  for (const [key, list] of Object.entries(furniture)) {
+  for (const [key, base] of Object.entries(furniture)) {
+    // The detailed cloche and goblet replace their low-poly proxies.
+    if (key === "cylCrystal") continue;
+    const list = base.filter(
+      ([, y]) =>
+        !(key === "sphereCrystal" && y === 1) &&
+        !(key === "sphereSilver" && y === 0.98),
+    );
     const kind = key.replace(/^(cyl|sphere)/, "").toLowerCase();
     const mat =
       kind === "light"
@@ -181,11 +190,24 @@ async function dining(staff: boolean) {
         : new T.MeshStandardMaterial({
             map: tex[kind === "cloth" ? "damask" : kind] ?? null,
             color: colors[kind] ?? 0xffffff,
-            roughness: kind === "silver" ? 0.16 : 0.65,
+            roughness: kind === "silver" ? 0.18 : 0.69,
             metalness: kind === "silver" || kind === "brass" ? 0.31 : 0,
             transparent: kind === "crystal",
             opacity: kind === "crystal" ? 0.53 : 1,
           });
+    if (
+      mat instanceof T.MeshStandardMaterial &&
+      ["napkin", "rug", "cloth", "velvet", "walnut"].includes(kind)
+    ) {
+      mat.bumpMap = surface(kind === "walnut" ? "oak" : "cloth").clone();
+      mat.bumpMap.repeat.set(
+        kind === "cloth" ? 10 : 3,
+        kind === "cloth" ? 5 : 3,
+      );
+      mat.bumpScale = kind === "walnut" ? 0.002 : 0.0027;
+      mat.roughnessMap = mat.bumpMap;
+      mat.roughness = 0.92;
+    }
     const g = new T.InstancedMesh(
       key.startsWith("cyl") ? cyl : key.startsWith("sphere") ? sphere : box,
       mat,
@@ -207,10 +229,20 @@ async function dining(staff: boolean) {
   model.add(floor);
   const l = new T.PointLight(staff ? 0xe3f3ff : 0xffefd5, 8, 13, 2);
   l.position.set(0.02, 2.31, 0.31);
+  l.castShadow = true;
+  l.shadow.mapSize.set(512, 512);
+  l.shadow.bias = -0.00025;
+  l.shadow.normalBias = 0.007;
+  model.add(tableTrim());
   model.add(l);
   const r = new T.PointLight(0xffffff, 6, 11, 2);
   r.position.set(-2.57, 2.38, 2.9);
   model.add(r);
+  for (const s of [-1, 1]) {
+    const accent = new T.PointLight(0xfff5e9, 5.5, 5.2);
+    accent.position.set(3.7 * s, 2.37, -3.34);
+    model.add(accent);
+  }
   return model;
 }
 export async function loadSet(key: SetKey) {
@@ -221,8 +253,16 @@ export async function loadSet(key: SetKey) {
         obj instanceof T.InstancedMesh &&
         obj.material instanceof T.MeshStandardMaterial
       )
-        obj.material.map = surface(
-          key === 3 || key === 4 ? "stone" : key === 11 ? "cloth" : "oak",
+        finishMaterial(
+          obj.material,
+          obj.geometry.type === "CylinderGeometry"
+            ? "iron"
+            : key === 3 || key === 4
+              ? "stone"
+              : key === 11
+                ? "cloth"
+                : "oak",
+          obj.geometry.type === "BoxGeometry",
         );
     });
     return set;
@@ -233,16 +273,54 @@ export async function loadSet(key: SetKey) {
       .loadAsync(publicUrl("sets/room12.glb"));
     scene.traverse((m) => {
       if (m instanceof T.Mesh) {
+        const material = m.material;
+        if (
+          material instanceof T.MeshStandardMaterial &&
+          !material.normalMap &&
+          !material.bumpMap
+        ) {
+          const name = material.name;
+
+          const weave = /Wool|Ticking|Percale|piping/.test(name);
+          if (weave || /Veneer|Lime|Enamel|steel/.test(name)) {
+            const t = surface(
+              weave
+                ? "cloth"
+                : /Veneer/.test(name)
+                  ? "oak"
+                  : /Lime/.test(name)
+                    ? "stucco"
+                    : "iron",
+            ).clone();
+            t.repeat.set(weave ? 6 : 3, weave ? 6 : 3);
+            material.bumpMap = t;
+            material.bumpScale = weave ? 0.0018 : 0.0024;
+          }
+        }
         m.castShadow = true;
+        if (
+          m.material instanceof T.MeshStandardMaterial &&
+          /Brushed steel|Chrome|Gunmetal/.test(m.material.name)
+        ) {
+          m.material.metalness = 0.48;
+          m.material.roughness = 0.32;
+        }
         m.receiveShadow = true;
       }
     });
     const a = new T.PointLight(0xedf6ff, 26, 12, 2);
     a.position.set(3.36, 2.81, -6.08);
+    a.castShadow = true;
+    a.shadow.mapSize.set(512, 512);
+    a.shadow.normalBias = 0.014;
+    a.shadow.bias = -0.0005;
     scene.add(a);
     const e = new T.PointLight(0xffffff, 15, 8, 2);
     e.position.set(4.62, 2.56, -2.36);
     scene.add(e);
+    const basinLight = new T.PointLight(0xe6f5ff, 1.72, 1.92, 2);
+    basinLight.position.set(5.98, 1.6, -2.13);
+    scene.add(basinLight);
     return scene;
   }
   if (key === "F1-DINING" || key === "F5-WW2") return dining(key === "F5-WW2");

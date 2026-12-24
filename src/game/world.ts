@@ -1,3 +1,5 @@
+import {tableTrim} from "./tableTrim";
+import {places} from "./storyPlaces";
 import {episodeSet,staffIds} from "./episodeSets";
 import {disposeSet} from "./setKit";
 import * as THREE from "three";
@@ -1095,6 +1097,11 @@ export function createWorld(): WorldHandle {
     }
   }
 
+  const ramp=episodeSet("service",true);
+  ramp.position.set(places.service.x,.375,-places.service.y);
+  ramp.traverse(m=>{if(m instanceof THREE.PointLight)m.castShadow=false});
+  shell.add(ramp);
+  let generation=0;
   const storyDressing=new THREE.Group();
   interior.add(storyDressing);
   const clearStory=()=>[...storyDressing.children].forEach(disposeSet);
@@ -1115,6 +1122,44 @@ export function createWorld(): WorldHandle {
       rotY = 0,
     ) => b.add(mx + dx, y + dy, mz + dz, sx, sy, sz, rotY);
 
+    if(r.id===places.ward.id){
+      const stamp=generation;
+      // Keep the floor and neutral shell while decoding the authored room.
+      const fallback=new THREE.Group();
+      const plaster=new THREE.MeshStandardMaterial({color:0x94968f});
+      const slab=(x:number,h:number,z:number,sx:number,sy:number,sz:number)=>{
+        const panel=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),plaster);
+        panel.position.set(x,h,z);fallback.add(panel)
+      };
+      slab(mx,y+.01,mz,w,.02,d);
+      slab(mx,y+3.38,mz,w,.04,d);
+      slab(mx,y+1.68,-r.y1,w,3.36,.1);
+      for(const side of [-1,1]){
+        slab(mx+side*w/2,y+1.68,mz,.1,3.36,d);
+        slab(mx+side*(w+1.2)/4,y+1.68,-r.y0,(w-1.2)/2,3.36,.1);
+      }
+      storyDressing.add(fallback);
+      interior.userData.ward="loading";
+      void import("./setScenes").then(m=>m.loadSet("ward")).then(group=>{
+        if(stamp!==generation){disposeSet(group);return}
+        group.position.set(places.ward.x,y+.045,-places.ward.y);
+        disposeSet(fallback);
+        storyDressing.add(group);
+        interior.userData.ward="ready";
+      }).catch(err=>{
+        if(stamp===generation)interior.userData.ward="error";
+        console.warn("Ward model unavailable",err)
+      });
+      return;
+    }
+    if(r.id===places.archive.id){
+      const g=episodeSet("archive",true);
+      g.position.set(places.archive.x,y+.04,-places.archive.y);
+      storyDressing.add(g);
+      g.userData.pending?.catch((e:unknown)=>console.warn("Archive sheet unavailable",e));
+      add(B.light,0,CLEAR_H[r.floor]-.09,0,2.3,.05,.4);
+      return;
+    }
     const sceneId=staffIds.find(key=>key===r.id);
     if(sceneId){
       const details=episodeSet(sceneId,true);
@@ -1328,16 +1373,15 @@ export function createWorld(): WorldHandle {
     armchair(0, -0.58, y, mx, mz);
     armchair(0.95, -0.58, y, mx, mz);
 
+    const trim=tableTrim();
+    trim.position.set(mx,y,mz);storyDressing.add(trim);
     const covers = [-0.92, 0, 0.92];
     for (const dx of covers) {
       B.cylChina.add(mx + dx, y + 0.84, mz + 0.02, 0.16, 0.014, 0.16);
       B.cylChina.add(mx + dx, y + 0.856, mz + 0.02, 0.11, 0.012, 0.11);
-      B.sphereSilver.add(mx + dx, y + 0.98, mz + 0.02, 0.11, 0.08, 0.11);
       B.sphereSilver.add(mx + dx, y + 1.08, mz + 0.02, 0.028, 0.045, 0.028);
       B.cylSilver.add(mx + dx - 0.2, y + 0.85, mz + 0.08, 0.008, 0.006, 0.11);
       B.cylSilver.add(mx + dx + 0.2, y + 0.85, mz + 0.05, 0.006, 0.006, 0.1);
-      B.cylCrystal.add(mx + dx + 0.16, y + 0.9, mz + 0.16, 0.012, 0.1, 0.012);
-      B.sphereCrystal.add(mx + dx + 0.16, y + 1.0, mz + 0.16, 0.038, 0.042, 0.038);
       add(B.napkin, dx - 0.2, 0.845, 0.14, 0.14, 0.012, 0.14);
     }
 
@@ -1545,6 +1589,7 @@ export function createWorld(): WorldHandle {
   }
 
   function buildFloor(floor: FloorId) {
+    generation++;
     clearStory();
     for (const b of Object.values(B)) b.reset();
     clearDoorSigns();
@@ -1604,6 +1649,11 @@ export function createWorld(): WorldHandle {
       const t = r.type;
       const isNew = mx > NEW_WING_X;
       const lift = r.slot === "LIFT" || r.id.endsWith("-L");
+      if(r.id===places.ward.id){
+        furnish(r,y);
+        hangDoorPlate(r,"S",mx,-r.y0,y,1.2);
+        continue;
+      }
       const tone = wallTone(r.name, t);
       const kit = roomKit(r.name);
       const slab = (b: Instancer) => b.add(mx, y + 0.02, mz, w, 0.04, d);
@@ -2067,6 +2117,8 @@ export function createWorld(): WorldHandle {
       splashes.instanceMatrix.needsUpdate = true;
     },
     dispose: () => {
+      generation++;
+      disposeSet(ramp);
       clearStory();
       sheetGroup.removeFromParent();
       root.removeFromParent();

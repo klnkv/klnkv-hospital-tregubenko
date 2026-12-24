@@ -1,3 +1,5 @@
+import {mobilePlaces} from "./mobilePlaces";
+import {startFor,places,placeAt} from "./storyPlaces";
 import { CC_FIXED_DT, EYE, FLOOR_Z, SPRINT_SPEED, WALK_SPEED } from "./constants";
 import { moveCharacter } from "./controller";
 import { contains, corridorAt, coreRooms, cx, cy, isOutside, roomAt, roomsOn, SPAWN } from "./layout";
@@ -66,6 +68,29 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     [-8, 1.6, 86, 0.45, 3.4, 0.45, 0.1, 0.11, 0.09],
     [8, 1.6, 86, 0.45, 3.4, 0.45, 0.1, 0.11, 0.09],
   ];
+  // Mobile shell uses flat shading. Supply landing geometry on both sides of
+  // the marked room thresholds, including the short crossing from Toma to 204.
+  const corridor=(floor:FloorId,x:number,north:number,w:number,doors:[number,number][])=>{
+    const h=FLOOR_Z[floor],z=-north+1.5;
+    boxes.push([x,h+.017,z,w,.034,3,.32,.34,.34],[x,h+3.29,z,w,.1,3,.66,.67,.67]);
+    for(const s of [-1,1]) {
+      const wall=z+s*1.49;
+      boxes.push([x,h+1.64,wall,w,3.28,.056,.69,.71,.7],[x,h+.63,wall-s*.039,w,1.26,.055,.38,.44,.43],
+        [x,h+.05,wall-s*.077,w,.1,.045,.15,.17,.16]);
+    }
+    for(let i=0;i<w-1.5;i+=3.2)boxes.push([x-w/2+1.52+i,h+3.195,z,1.53,.1,.32,.98,.99,.95]);
+    for(const [dx,s] of doors){
+      const t=z+s*1.37;
+      boxes.push([dx,h+1.12,t,1.29,2.24,.095,.19,.21,.2],
+        [dx,h+1.07,t-s*.048,1.14,2.14,.04,.51,.53,.52],
+        [dx,h+1.63,t-s*.083,.43,.32,.04,.77,.79,.78],
+        [dx+.39,h+1.04,t-s*.12,.22,.04,.083,.86,.85,.81]);
+    }
+  };
+  corridor("F2",-25,25,26,[[-30,-1],[-23,-1],[-23.9,1]]);
+  corridor("F5",55,6,12.8,[[55,-1],[55,1]]);
+  corridor("F1",-25,-22,26,[[-23,1],[-30,1]]);
+  boxes.push([-30,.21,38.66,11,.42,5.28,.46,.47,.46],[-30,1.68,36.5,2.18,2.65,.16,.28,.29,.28],[-30,4.1,38.23,6.83,.14,4.02,.27,.28,.29]);
   const data = new Float32Array(boxes.length * 36 * 6);
   let p = 0;
   const push = (x: number, y: number, z: number, r: number, g: number, b: number) => {
@@ -131,6 +156,7 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   const view = new Float32Array(16);
   const proj = new Float32Array(16);
 
+  const details=mobilePlaces(canvas);
   const staffRooms=[...roomsOn("F1"),...roomsOn("F2")].filter(r=>["F1-127","F1-128","F2-TOMA"].includes(r.id));
   let staffRoom:RoomDef|undefined;
   let geometry: {buffer:WebGLBuffer|null;count:number}|undefined;
@@ -287,6 +313,7 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   }
 
   function draw() {
+    if(details.draw(floor,x,y,EYE+Math.sin(bob)*(speed>.4?.03:0),yaw,pitch))return;
     const [r, g, b] = sky();
     gl.clearColor(r, g, b, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -327,12 +354,13 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   function snapshot(): GameSnapshot {
     const room = roomAt(floor, x, y);
     const cor = corridorAt(floor, x, y);
+    const location=placeAt(floor,x,y);
     const outside = isOutside(floor, x, y);
     return {
       mode,
       floor,
       roomId: room?.id ?? cor?.id ?? null,
-      roomName: room?.id === "F5-WW2" ? "Столовая персонала" :
+      roomName: location?places[location].title:room?.id === "F5-WW2" ? "Столовая персонала" :
         room?.name ?? cor?.name ?? (outside ? "Территория" : "Корпус"),
       x,
       y,
@@ -418,6 +446,8 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       floor = f;
       x = bx;
       y = by;
+    const entry=startFor(f,bx,by);
+    if(entry){ x=entry.x; y=entry.y; pitch=entry.pitch; yaw=entry.yaw; }
       const staff=staffRooms.find(r=>r.floor===f&&bx===cx(r)&&by===cy(r));
       if(staff){
         y=staff.y1-(staff.id==="F2-TOMA"?.7:1.55);
@@ -449,6 +479,7 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     resize,
     dispose: () => {
       disposed = true;
+      details.clear();
       window.clearTimeout(release);
       dining?.dispose();
       cancelAnimationFrame(raf);
