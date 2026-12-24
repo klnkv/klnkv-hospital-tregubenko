@@ -1,0 +1,255 @@
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { publicUrl } from "./constants";
+import { furniture } from "./phoneDiningLayout";
+import { buildTownSet } from "./townSets";
+import { ids, titles, type SiteId } from "./townStudyMap";
+import { episodeSet, type StoryId } from "./episodeSets";
+import { surface, type Point } from "./setKit";
+
+export type SetKey = StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId;
+export type SceneInfo = {
+  key: SetKey;
+  title: string;
+  area: string;
+  eye: Point;
+  aim: Point;
+  marks?: [string, Point][];
+};
+export const scenes: SceneInfo[] = [
+  {
+    key: "service",
+    title: "Служебный вход",
+    area: "02  /  Ящик",
+    eye: [2.46, 1.58, 0.81],
+    aim: [0, 1.28, -1.68],
+    marks: [
+      ["Ящик", [0.1, 0.86, -1.3]],
+      ["Рампа", [0.1, 0.18, 3.53]],
+      ["Дверь", [0, 1.77, -3.71]],
+    ],
+  },
+  {
+    key: "F1-127",
+    title: "Раздевалка",
+    area: "03  /  F1-127",
+    eye: [0.2, 1.56, 3.79],
+    aim: [0.15, 1.07, 0],
+    marks: [
+      ["Телефон", [1.65, 0.46, 1.65]],
+      ["Следы", [0, 0.04, 2.31]],
+      ["Окно", [0, 1.82, -5]],
+    ],
+  },
+  {
+    key: "F2-TOMA",
+    title: "Пост Томы",
+    area: "04  /  F2-TOMA · 218",
+    eye: [0.43, 1.57, -2.91],
+    aim: [-1.33, 1.17, -0.997],
+    marks: [
+      ["Поднос", [0.316, 1.16, -1.16]],
+      ["Коридор", [0.9, 1.65, -6.56]],
+      ["Тележка", [2.36, 0.98, -1.25]],
+    ],
+  },
+  {
+    key: "ward",
+    title: "Палата №12",
+    area: "05 · 06 · 09  /  Одна точка",
+    eye: [3.36, 1.53, -2.11],
+    aim: [3.3, 1.26, -7.14],
+    marks: [
+      ["Таз", [4.6, 0.88, -3.17]],
+      ["Раковина", [6.47, 0.86, -2.29]],
+      ["Окна", [3.4, 1.71, -10]],
+      ["Дверь", [3.4, 1.6, 0]],
+    ],
+  },
+  {
+    key: "F1-128",
+    title: "Комната персонала",
+    area: "07  /  F1-128",
+    eye: [1.05, 1.47, 1.39],
+    aim: [0, 0.91, 0],
+    marks: [
+      ["Камень", [0.03, 0.81, 0.2]],
+      ["Телефон", [0.53, 0.798, 0.26]],
+      ["Дверь", [0, 1.43, 5]],
+    ],
+  },
+  {
+    key: "archive",
+    title: "Архив Жеки",
+    area: "08 · 10  /  Больница №6",
+    eye: [0.24, 1.54, -0.83],
+    aim: [-0.15, 1.54, -3.33],
+    marks: [
+      ["Дело", [-0.43, 0.81, -2.38]],
+      ["Стенд", [-0.752, 2.52, -4.13]],
+      ["Стеллажи", [-3.2, 1.61, -1.6]],
+      ["Стена", [1.41, 1.36, -3.91]],
+    ],
+  },
+  ...(["F1-DINING", "F5-WW2"] as const).map((key, i): SceneInfo => ({
+    key,
+    title: i ? "Столовая персонала" : "Элитная столовая",
+    area: key,
+    eye: [0.02, 1.55, 3.14],
+    aim: [0, 1.2, 0.03],
+    marks: [
+      ["Стол", [0, 0.93, 0]],
+      ["Буфет", [4, 1.34, -4.69]],
+      ["Шторы", [-6, 1.5, 0]],
+    ],
+  })),
+  ...ids.map((id): SceneInfo => ({
+    key: id,
+    title: titles[id],
+    area: "Город  /  " + String(id).padStart(2, "0"),
+    eye: (
+      {
+        3: [3, 1.61, 6.81],
+        4: [2.41, 1.6, 3.37],
+        5: [0.02, 1.57, 2.75],
+        6: [1.11, 1.55, 0.81],
+        11: [1.78, 1.54, 5.61],
+      } as Record<number, Point>
+    )[id],
+    aim: (
+      {
+        3: [-7, 3.62, 1],
+        4: [-0.58, 1.54, 1],
+        5: [-0.3, 1.33, -1.33],
+        6: [-1.18, 1.21, -1.43],
+        11: [0, 1.34, 1.6],
+      } as Record<number, Point>
+    )[id],
+  })),
+];
+
+async function dining(staff: boolean) {
+  const model = new T.Group(),
+    loader = new T.TextureLoader(),
+    dark = 0x292b2e;
+  const wood = 0xfaf2ec;
+  const images = [
+    "parquet",
+    "walnut",
+    "damask",
+    "velvet",
+    "rug",
+    "china",
+    "silver",
+    "napkin",
+  ];
+  const tex: Record<string, T.Texture> = {};
+  await Promise.all(
+    images.map(async (key) => {
+      const t = await loader.loadAsync(publicUrl("dining/" + key + ".webp"));
+      t.colorSpace = T.SRGBColorSpace;
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      const n =
+        key === "parquet"
+          ? 4
+          : key === "rug" || key === "china" || key === "napkin"
+            ? 1
+            : 2;
+      t.repeat.set(n, n);
+      t.anisotropy = 4;
+      tex[key] = t;
+    }),
+  );
+  const box = new T.BoxGeometry(),
+    cyl = new T.CylinderGeometry(1, 1, 1, 24),
+    sphere = new T.SphereGeometry(1, 24, 16);
+  const colors: Record<string, number> = {
+    plaster: 0xeae6d9,
+    cloth: 0xf6f4ef,
+    walnut: wood,
+    brass: 0xd5b566,
+    crystal: 0xdfeff8,
+    dark,
+    velvet: staff ? 0x76bfea : 0xffffff,
+  };
+  for (const [key, list] of Object.entries(furniture)) {
+    const kind = key.replace(/^(cyl|sphere)/, "").toLowerCase();
+    const mat =
+      kind === "light"
+        ? new T.MeshBasicMaterial({ color: 0xfff8de })
+        : new T.MeshStandardMaterial({
+            map: tex[kind === "cloth" ? "damask" : kind] ?? null,
+            color: colors[kind] ?? 0xffffff,
+            roughness: kind === "silver" ? 0.16 : 0.65,
+            metalness: kind === "silver" || kind === "brass" ? 0.31 : 0,
+            transparent: kind === "crystal",
+            opacity: kind === "crystal" ? 0.53 : 1,
+          });
+    const g = new T.InstancedMesh(
+      key.startsWith("cyl") ? cyl : key.startsWith("sphere") ? sphere : box,
+      mat,
+      list.length,
+    );
+    list.forEach(([x, y, z, w, h, d], i) =>
+      g.setMatrixAt(i, new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z)),
+    );
+    g.castShadow = kind !== "light" && kind !== "crystal";
+    g.receiveShadow = true;
+    model.add(g);
+  }
+  const floor = new T.Mesh(
+    new T.BoxGeometry(12.8, 0.04, 10.2),
+    new T.MeshStandardMaterial({ map: tex.parquet }),
+  );
+  floor.position.y = -0.005;
+  floor.receiveShadow = true;
+  model.add(floor);
+  const l = new T.PointLight(staff ? 0xe3f3ff : 0xffefd5, 8, 13, 2);
+  l.position.set(0.02, 2.31, 0.31);
+  model.add(l);
+  const r = new T.PointLight(0xffffff, 6, 11, 2);
+  r.position.set(-2.57, 2.38, 2.9);
+  model.add(r);
+  return model;
+}
+export async function loadSet(key: SetKey) {
+  if (typeof key === "number") {
+    const set = buildTownSet(key);
+    set.traverse((obj) => {
+      if (
+        obj instanceof T.InstancedMesh &&
+        obj.material instanceof T.MeshStandardMaterial
+      )
+        obj.material.map = surface(
+          key === 3 || key === 4 ? "stone" : key === 11 ? "cloth" : "oak",
+        );
+    });
+    return set;
+  }
+  if (key === "ward") {
+    const { scene } = await new GLTFLoader()
+      .setMeshoptDecoder(MeshoptDecoder)
+      .loadAsync(publicUrl("sets/room12.glb"));
+    scene.traverse((m) => {
+      if (m instanceof T.Mesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+    const a = new T.PointLight(0xedf6ff, 26, 12, 2);
+    a.position.set(3.36, 2.81, -6.08);
+    scene.add(a);
+    const e = new T.PointLight(0xffffff, 15, 8, 2);
+    e.position.set(4.62, 2.56, -2.36);
+    scene.add(e);
+    return scene;
+  }
+  if (key === "F1-DINING" || key === "F5-WW2") return dining(key === "F5-WW2");
+  const group = episodeSet(key);
+  if (group.userData.pending) {
+    await group.userData.pending;
+    delete group.userData.pending;
+  }
+  return group;
+}

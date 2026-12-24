@@ -1,3 +1,5 @@
+import {episodeSet,staffIds} from "./episodeSets";
+import {disposeSet} from "./setKit";
 import * as THREE from "three";
 import { CLEAR_H, FLOOR_Z, NEW_WING_X } from "./constants";
 import {
@@ -1093,6 +1095,9 @@ export function createWorld(): WorldHandle {
     }
   }
 
+  const storyDressing=new THREE.Group();
+  interior.add(storyDressing);
+  const clearStory=()=>[...storyDressing.children].forEach(disposeSet);
   function furnish(r: RoomDef, y: number) {
     const mx = cx(r);
     const mz = -cy(r);
@@ -1110,9 +1115,21 @@ export function createWorld(): WorldHandle {
       rotY = 0,
     ) => b.add(mx + dx, y + dy, mz + dz, sx, sy, sz, rotY);
 
+    const sceneId=staffIds.find(key=>key===r.id);
+    if(sceneId){
+      const details=episodeSet(sceneId,true);
+      if(r.floor==="F1")details.rotation.y=Math.PI;
+      details.position.set(mx,y+.04,mz);
+      storyDressing.add(details);
+      add(B.light,0,CLEAR_H[r.floor]-.08,0,2.3,.05,.4);
+      return;
+    }
     const named = roomKit(r.name);
     if (r.floor === "F1" && (r.slot === "WW2" || r.id === "F1-DINING")) {
       furnishDining(add, w, d, y, mx, mz);
+    } else if (r.id==="F5-WW2"){
+      furnishDining(add,w,d,y,mx,mz);
+      chefG.visible=guestWoman.visible=guestShort.visible=guestAnglo.visible=diningPlaque.visible=false;
     } else if (r.floor === "F1" && (r.slot === "WW1" || r.id === "F1-KITCHEN")) {
       furnishKitchen(add, w, d, y, mx, mz);
     } else if (named) {
@@ -1185,7 +1202,7 @@ export function createWorld(): WorldHandle {
     }
     const skipLamp =
       r.floor === "F1" && (r.slot === "WW2" || r.slot === "WW1" || r.id === "F1-DINING" || r.id === "F1-KITCHEN");
-    if (!skipLamp) {
+    if (!skipLamp && r.id!=="F5-WW2") {
       add(B.light, 0, CLEAR_H[r.floor] - 0.08, 0, Math.min(w * 0.4, 2.4), 0.05, 0.4);
     }
   }
@@ -1528,6 +1545,7 @@ export function createWorld(): WorldHandle {
   }
 
   function buildFloor(floor: FloorId) {
+    clearStory();
     for (const b of Object.values(B)) b.reset();
     clearDoorSigns();
     clearWets();
@@ -2049,6 +2067,7 @@ export function createWorld(): WorldHandle {
       splashes.instanceMatrix.needsUpdate = true;
     },
     dispose: () => {
+      clearStory();
       sheetGroup.removeFromParent();
       root.removeFromParent();
       for (const g of geos) g.dispose();

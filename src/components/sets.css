@@ -1,0 +1,234 @@
+.lr-index {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #101112;
+  color: #efeee7;
+  font:
+    16px/1.3 "IBM Plex Sans",
+    Arial,
+    sans-serif;
+  --lr: #ffd07b;
+}
+.lr-index button {
+  color: #f8f7ef;
+  background: #202124;
+  border: 1px solid #45474b;
+  border-radius: 6px;
+  padding: 10px 15px;
+  font-weight: 500;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lr-index button:focus-visible,
+.lr-index button:hover,
+.lr-index .lr-primary {
+  color: var(--lr);
+  border-color: var(--lr);
+}
+.lr-index header,
+.lr-index footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px clamp(16px, 3vw, 44px);
+  background: #101112;
+}
+.lr-index header {
+  padding-top: max(18px, env(safe-area-inset-top));
+  border-bottom: 1px solid #363637;
+}
+.lr-index footer {
+  border-top: 1px solid #353535;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.lr-index h1 {
+  font-size: clamp(20px, 2.4vw, 34px);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.lr-index small,
+.lr-index h2 {
+  display: block;
+  letter-spacing: 0.13em;
+  color: var(--lr);
+  font-size: 13px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.lr-index h2 {
+  margin: 10px 0 15px;
+  font-weight: 600;
+}
+.lr-list {
+  max-width: 1420px;
+  margin: auto;
+}
+.lr-grid {
+  display: grid;
+  grid-template-columns: 4fr 5fr;
+  align-items: start;
+  gap: 4%;
+  padding: 22px clamp(16px, 3vw, 44px) 55px;
+}
+.lr-grid button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 29% 1fr 20px;
+  align-items: center;
+  font-size: clamp(16px, 1.35vw, 21px);
+  margin-bottom: 6px;
+  padding: 14px 16px;
+}
+.lr-grid i {
+  color: #babbba;
+  letter-spacing: 0.02em;
+  font-size: 13px;
+  font-style: normal;
+}
+.lr-grid b {
+  color: var(--lr);
+  font-weight: 400;
+}
+.lr-map {
+  margin-bottom: 12px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.lr-map [data-id] {
+  cursor: pointer;
+}
+.lr-map svg {
+  display: block;
+  width: 100%;
+}
+.lr-map [data-id]:hover .tag {
+  fill: #584124;
+}
+.lr-stage {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  text-align: center;
+}
+.lr-field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(#454547, #141516 74%);
+  isolation: isolate;
+}
+.lr-camera,
+.lr-message {
+  position: absolute;
+  inset: 0;
+}
+.lr-camera canvas {
+  filter: grayscale(1);
+}
+.lr-message {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: #141516cb;
+}
+.lr-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 12px 12px 16px;
+  pointer-events: none;
+}
+.lr-controls button {
+  pointer-events: auto;
+  background: #0e1012e6;
+  border-color: #a3a4a4;
+  font-size: 14px;
+}
+.lr-stage footer span {
+  font-size: 14px;
+  color: #b9baba;
+}
+.lr-stage footer button[aria-label] {
+  font-size: 23px;
+  line-height: 1;
+}
+@media (max-width: 730px) {
+  .lr-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding-top: 8px;
+  }
+  .lr-grid button {
+    font-size: 16px;
+    padding: 11px 10px;
+    grid-template-columns: 30% 1fr 20px;
+  }
+  .lr-grid i {
+    font-size: 11px;
+  }
+  .lr-index header,
+  .lr-index footer {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .lr-index small {
+    font-size: 10px;
+    letter-spacing: 0.075em;
+  }
+  .lr-index button {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .lr-index .lr-controls button {
+    font-size: 12px;
+    min-height: 39px;
+    padding: 7px 9px;
+  }
+  .lr-stage h1 {
+    font-size: 18px;
+  }
+  .lr-stage footer span {
+    font-size: 11px;
+  }
+  .lr-index h2 {
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 500px) {
+  .lr-stage header,
+  .lr-stage footer {
+    padding-block: 4px;
+  }
+  .lr-stage button {
+    padding: 4px 12px;
+    min-height: 34px;
+  }
+  .lr-controls {
+    padding: 5px;
+  }
+  .lr-stage h1 {
+    font-size: 17px;
+  }
+  .lr-stage small {
+    margin: 0;
+    font-size: 10px;
+  }
+  .lr-stage footer span {
+    display: none;
+  }
+}

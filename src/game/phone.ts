@@ -131,6 +131,21 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   const view = new Float32Array(16);
   const proj = new Float32Array(16);
 
+  const staffRooms=[...roomsOn("F1"),...roomsOn("F2")].filter(r=>["F1-127","F1-128","F2-TOMA"].includes(r.id));
+  let staffRoom:RoomDef|undefined;
+  let geometry: {buffer:WebGLBuffer|null;count:number}|undefined;
+  function syncStory(){
+    const next=staffRooms.find(r=>r.floor===floor&&contains(r,x,y,.02));
+    if(staffRoom===next)return;
+    if(geometry)gl.deleteBuffer(geometry.buffer);
+    geometry=undefined;staffRoom=next;
+    if(!next){if(!active)project(.25);return}
+    void import("./phoneStaff").then(({staffBuffer})=>{
+      if(disposed||staffRoom!==next||geometry)return;
+      geometry=staffBuffer(gl,next.id as "F1-127"|"F1-128"|"F2-TOMA");
+      project(.035)
+    }).catch(e=>console.warn("Staff set unavailable",e));
+  }
   const first = roomsOn("F1").find((r) => r.id === "F1-DINING");
   const fifth = roomsOn("F5").find((r) => r.id === "F5-WW2");
   let active: RoomDef | undefined;
@@ -181,7 +196,7 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
     canvas.width = w;
     canvas.height = h;
     gl.viewport(0, 0, w, h);
-    project(active && dining ? 0.035 : 0.25);
+    project(geometry || (active && dining) ? 0.035 : 0.25);
   }
 
   function project(near: number) {
@@ -204,7 +219,8 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
   function applyCamera() {
     const zUp = FLOOR_Z[floor] + EYE + Math.sin(bob) * (speed > 0.4 ? 0.03 : 0);
     syncDining();
-    const room = dining && active;
+    syncStory();
+    const room = geometry ? staffRoom : dining && active;
     const ex = room ? x - cx(room) : x;
     const ey = room ? zUp - FLOOR_Z[room.floor] : zUp;
     const ez = room ? cy(room) - y : -y;
@@ -278,13 +294,18 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       dining.draw(mvp, active === fifth);
       return;
     }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER,geometry?geometry.buffer:buf);
+    gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
+    gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
     gl.uniformMatrix4fv(uM, false, mvp);
-    gl.drawArrays(gl.TRIANGLES, 0, count);
+    gl.drawArrays(gl.TRIANGLES, 0, geometry?.count??count);
   }
 
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+    if(canvas.hasAttribute("data-paused")){raf=requestAnimationFrame(step);return}
     if (mode === "walk") {
       physAcc += dt;
       if (physAcc > 0.2) physAcc = 0.2;
@@ -397,6 +418,12 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       floor = f;
       x = bx;
       y = by;
+      const staff=staffRooms.find(r=>r.floor===f&&bx===cx(r)&&by===cy(r));
+      if(staff){
+        y=staff.y1-(staff.id==="F2-TOMA"?.7:1.55);
+        yaw=Math.PI-(staff.id==="F2-TOMA"?.65:0);
+        pitch=staff.id==="F2-TOMA"?-.28:-.14;
+      }
       // The catalogue targets the table centre. Enter from the south doorway.
       const room = diningAt(f, bx, by);
       if (room && bx === cx(room) && by === cy(room)) {
@@ -426,6 +453,7 @@ export function mountPhone(canvas: HTMLCanvasElement, onChange: () => void): Eng
       dining?.dispose();
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      if(geometry)gl.deleteBuffer(geometry.buffer);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
     },

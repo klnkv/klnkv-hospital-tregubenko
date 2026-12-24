@@ -389,6 +389,7 @@ export function mountEngine(
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
+    if(canvas.hasAttribute("data-paused")){raf=requestAnimationFrame(step);return}
     if (document.hidden && !phone) {
       raf = requestAnimationFrame(step);
       return;
@@ -449,6 +450,7 @@ export function mountEngine(
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (canvas.hasAttribute("data-paused")) return;
     keys.add(e.code);
     if ((e.code === "KeyE" || e.code === "KeyQ") && mode === "walk") {
       const cores = coreRooms(floor);
@@ -661,7 +663,7 @@ export function mountEngine(
       mode,
       floor,
       roomId: room?.id ?? cor?.id ?? null,
-      roomName: room?.name ?? cor?.name ?? (floor === "R" ? "Кровля" : "Территория"),
+      roomName: room?.id==="F5-WW2"?"Столовая персонала":room?.name ?? cor?.name ?? (floor === "R" ? "Кровля" : "Территория"),
       x,
       y,
       z: FLOOR_Z[floor],
@@ -704,6 +706,13 @@ export function mountEngine(
     world.setInteriorFloor(f);
     x = bx;
     y = by;
+    const room=roomAt(f,bx,by);
+    if(room && bx===(room.x0+room.x1)/2 && by===(room.y0+room.y1)/2){
+      if(room.id==="F1-DINING"||room.id==="F5-WW2"||room.id==="F1-127"||room.id==="F1-128"){
+        const staff=room.id==="F1-127"||room.id==="F1-128";
+        y=staff?room.y1-1.55:room.y0+1.55; yaw=staff?Math.PI:0; pitch=-.14;
+      }else if(room.id==="F2-TOMA"){y=room.y1-.7;pitch=-.28;yaw=Math.PI-.65}
+    }
     if (mode === "title") mode = "walk";
     syncVis();
     onChange();
