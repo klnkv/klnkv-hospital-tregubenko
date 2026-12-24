@@ -58,7 +58,8 @@ export function HospitalApp() {
     const mark = window as Window & { __h6?: number };
     mark.__h6 = 1;
     document.getElementById("boot")?.remove();
-    const canvas = canvasRef.current;
+    const canvas =
+      (document.getElementById("h6") as HTMLCanvasElement | null) ?? canvasRef.current;
     if (!canvas) return;
     let eng: Engine | null = null;
     let cancelled = false;
@@ -139,13 +140,22 @@ export function HospitalApp() {
     return r.id.toLowerCase().includes(q) || r.name.toLowerCase().includes(q);
   });
 
+  const external = typeof document !== "undefined" && !!document.getElementById("h6");
+
   return (
-    <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-bg text-fg">
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 h-full w-full touch-none"
-        onContextMenu={(e) => e.preventDefault()}
-      />
+    <div
+      className={
+        "fixed inset-0 h-[100dvh] w-full overflow-hidden text-fg " +
+        (external ? "pointer-events-none bg-transparent" : "bg-bg")
+      }
+    >
+      {!external && (
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 h-full w-full touch-none"
+          onContextMenu={(e) => e.preventDefault()}
+        />
+      )}
       {bootError && (
         <button
           type="button"
