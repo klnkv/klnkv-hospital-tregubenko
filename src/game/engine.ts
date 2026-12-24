@@ -724,7 +724,27 @@ export function mountEngine(
   drawn = 1;
   raf = requestAnimationFrame(step);
 
+  let closed = false;
+  if (phone) {
+    setTimeout(() => {
+      if (closed) return;
+      try {
+        const next = createWorld();
+        scene.remove(world.root);
+        world.dispose();
+        world = next;
+        scene.add(world.root);
+        world.attachRain(camera);
+        world.setMassingVisible(true);
+        syncVis();
+      } catch (err) {
+        console.error(err);
+      }
+    }, 40);
+  }
+
   function dispose() {
+    closed = true;
     cancelAnimationFrame(raf);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);

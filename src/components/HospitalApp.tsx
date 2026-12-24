@@ -63,13 +63,8 @@ export function HospitalApp() {
     if (!canvas) return;
     let eng: Engine | null = null;
     let cancelled = false;
-    const phone =
-      window.matchMedia("(max-width: 820px)").matches ||
-      window.matchMedia("(pointer: coarse)").matches;
-    const ready = phone
-      ? import("@/game/phone").then((m) => m.mountPhone)
-      : import("@/game/engine").then((m) => m.mountEngine);
-    void ready
+    void import("@/game/engine")
+      .then((m) => m.mountEngine)
       .then((mount) => {
         if (cancelled || !canvas.isConnected) return;
         eng = mount(canvas, () => {

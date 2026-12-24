@@ -28,20 +28,20 @@ function canvasTex(
   repeat = 4,
   colorSpace: typeof THREE.SRGBColorSpace | typeof THREE.NoColorSpace = THREE.SRGBColorSpace,
 ): THREE.Texture {
-  if (lite) return flatTex();
   const hit = cache.get(key);
   if (hit) return hit;
+  const px = lite ? Math.min(size, 256) : size;
   const c = document.createElement("canvas");
-  c.width = c.height = size;
+  c.width = c.height = px;
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  draw(ctx, size);
+  draw(ctx, px);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeat, repeat);
   t.colorSpace = colorSpace;
-  t.anisotropy = 8;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = lite ? 1 : 8;
+  t.generateMipmaps = !lite;
+  t.minFilter = lite ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   cache.set(key, t);

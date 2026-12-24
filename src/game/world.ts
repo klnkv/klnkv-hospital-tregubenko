@@ -40,11 +40,12 @@ function mat(
   } = {},
 ): LitMat {
   if (coarsePhone) {
-    const key = `${color}|${opts.emissive ?? ""}|${opts.em ?? 0}|${opts.metal ?? 0}`;
+    const key = `${color}|${opts.map?.uuid ?? ""}|${opts.emissive ?? ""}|${opts.em ?? 0}|${opts.metal ?? 0}`;
     const hit = phoneMats.get(key);
     if (hit) return hit;
     const m = new THREE.MeshLambertMaterial({
       color,
+      map: opts.map ?? null,
       emissive: opts.emissive ? new THREE.Color(opts.emissive) : 0x000000,
       emissiveIntensity: opts.em ?? (opts.metal && opts.metal > 0.4 ? 0.15 : 0),
     });
