@@ -12,6 +12,8 @@ import { moveCharacter } from "./controller";
 import {
   corridorAt,
   coreRooms,
+  cx,
+  cy,
   isOutside,
   isWalkable,
   roomAt,
@@ -704,6 +706,13 @@ export function mountEngine(
     world.setInteriorFloor(f);
     x = bx;
     y = by;
+    const room = roomAt(f, bx, by);
+    // Catalogue requests point at the table. Match the phone's doorway pose.
+    if (room?.type === "DINING" && bx === cx(room) && by === cy(room)) {
+      y = room.y0 + 1.45;
+      yaw = 0;
+      pitch = -0.12;
+    }
     if (mode === "title") mode = "walk";
     syncVis();
     onChange();

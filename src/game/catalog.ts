@@ -333,7 +333,7 @@ export const CATALOG: Record<Exclude<FloorId, "R">, Record<string, RoomMeta>> = 
     EO2: A("Документное хранилище"),
     EO3: T("Серверная"),
     WW1: F("Зал персонала"),
-    WW2: F("Зал персонала"),
+    WW2: D("Столовая персонала"),
     EW1: A("Архив / хранение"),
     EW2: A("Архив / хранение"),
     STC: C("Лестница C"),

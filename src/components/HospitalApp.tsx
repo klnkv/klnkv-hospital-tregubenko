@@ -30,6 +30,15 @@ const emptySnap: GameSnapshot = {
   core: false,
 };
 
+const diningRooms = allRooms().filter((room) => room.type === "DINING");
+
+function enterDining(engine: Engine, id: string | null) {
+  const room = diningRooms.find((item) => item.id === id);
+  if (!room) return false;
+  engine.teleportTo(room.floor, cx(room), cy(room));
+  return true;
+}
+
 export function HospitalApp() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -66,6 +75,7 @@ export function HospitalApp() {
           if (eng) setSnap(eng.snapshot());
         });
         eng.setMode("walk");
+        enterDining(eng, new URLSearchParams(window.location.search).get("room"));
         engineRef.current = eng;
         setSnap(eng.snapshot());
         setReady(true);
@@ -196,8 +206,17 @@ export function HospitalApp() {
             <select
               className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-bg/80 px-2 text-xs text-fg"
               value={snap.floor}
-              onChange={(e) => engineRef.current?.setFloor(e.target.value as FloorId)}
+              aria-label="Этаж или столовая"
+              onChange={(e) => {
+                const engine = engineRef.current;
+                if (engine && !enterDining(engine, e.target.value)) engine.setFloor(e.target.value as FloorId);
+              }}
             >
+              <optgroup label="Столовые">
+                {diningRooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.floor} · {r.name}</option>
+                ))}
+              </optgroup>
               {FLOOR_ORDER.map((f) => (
                 <option key={f} value={f}>
                   {FLOOR_LABEL[f]}

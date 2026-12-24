@@ -1111,8 +1111,8 @@ export function createWorld(): WorldHandle {
     ) => b.add(mx + dx, y + dy, mz + dz, sx, sy, sz, rotY);
 
     const named = roomKit(r.name);
-    if (r.floor === "F1" && (r.slot === "WW2" || r.id === "F1-DINING")) {
-      furnishDining(add, w, d, y, mx, mz);
+    if (t === "DINING") {
+      furnishDining(add, w, d, y, mx, mz, r.id === "F5-WW2");
     } else if (r.floor === "F1" && (r.slot === "WW1" || r.id === "F1-KITCHEN")) {
       furnishKitchen(add, w, d, y, mx, mz);
     } else if (named) {
@@ -1136,7 +1136,7 @@ export function createWorld(): WorldHandle {
       add(B.wood, 0, 0.36, -d * 0.12, 1.5, 0.7, 0.08);
       add(B.dark, 0, 0.5, 0.35, 0.42, 0.9, 0.42);
       add(B.wood, w * 0.32, 1.0, 0, 0.4, 2.0, 1.4);
-    } else if (t === "CONF" || t === "DINING") {
+    } else if (t === "CONF") {
       add(B.wood, 0, 0.74, 0, Math.min(w * 0.7, 5.2), 0.08, Math.min(d * 0.35, 1.6));
       for (let i = -2; i <= 2; i++) {
         add(B.dark, i * 0.9, 0.48, 0.7, 0.4, 0.9, 0.4);
@@ -1184,7 +1184,7 @@ export function createWorld(): WorldHandle {
       add(B.dark, w * 0.22, 1.2, 0, 1.3, 2.4, 1.3);
     }
     const skipLamp =
-      r.floor === "F1" && (r.slot === "WW2" || r.slot === "WW1" || r.id === "F1-DINING" || r.id === "F1-KITCHEN");
+      t === "DINING" || (r.floor === "F1" && (r.slot === "WW1" || r.id === "F1-KITCHEN"));
     if (!skipLamp) {
       add(B.light, 0, CLEAR_H[r.floor] - 0.08, 0, Math.min(w * 0.4, 2.4), 0.05, 0.4);
     }
@@ -1221,7 +1221,7 @@ export function createWorld(): WorldHandle {
     B.cylWalnut.add(px, y + 1.14, pz - 0.18, 0.2, 0.03, 0.03);
   }
 
-  function furnishDining(add: AddFn, w: number, d: number, y: number, mx: number, mz: number) {
+  function furnishDining(add: AddFn, w: number, d: number, y: number, mx: number, mz: number, staff: boolean) {
     const nWall = -d / 2 + 0.18;
     const sWall = d / 2 - 0.18;
     const eWall = w / 2 - 0.18;
@@ -1397,6 +1397,11 @@ export function createWorld(): WorldHandle {
     diningFill.visible = true;
     diningFill.position.set(mx - 2.2, y + 1.6, mz + 2.4);
 
+    // Share the set. The breakfast cast and the elite plaque belong to F1 only.
+    diningLight.color.setHex(staff ? 0xdceaff : 0xffe2b8);
+    diningFill.color.setHex(staff ? 0xeaf2ff : 0xf3d7a0);
+    if (staff) return;
+
     diningPlaque.visible = true;
     diningPlaque.position.set(mx, y + 2.48, mz + nWall + 0.08);
 
@@ -1483,7 +1488,7 @@ export function createWorld(): WorldHandle {
   }
 
   function placeOuterWindow(r: RoomDef, y: number) {
-    if (r.floor === "F1" && (r.slot === "WW2" || r.id === "F1-DINING")) return;
+    if (r.type === "DINING") return;
     const wy = y + 1.45;
     if (r.y1 > 33) {
       B.glassLit.add(cx(r), wy, -(r.y1) + 0.12, 1, 1, 1);
