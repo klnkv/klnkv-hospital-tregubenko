@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import {places,placeAt,keys as placeKeys} from "@/game/storyPlaces";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FLOOR_LABEL, FLOOR_ORDER, FLOOR_PLAN_IMG, TYPE_COLOR, TYPE_LABEL } from "@/game/constants";
 import type { Engine } from "@/game/engine";
 import { allRooms, cx, cy, roomsOn } from "@/game/layout";
@@ -30,6 +31,7 @@ const emptySnap: GameSnapshot = {
   core: false,
 };
 
+const SetBrowser=lazy(()=>import("./SetBrowser"));
 const diningRooms = allRooms().filter((room) => room.type === "DINING");
 
 function enterDining(engine: Engine, id: string | null) {
@@ -40,6 +42,11 @@ function enterDining(engine: Engine, id: string | null) {
 }
 
 export function HospitalApp() {
+  const [sets,setSets]=useState<string|null>(()=>typeof window==="undefined"?null:new URLSearchParams(location.search).get("sets"));
+  const showSets=(id:string)=>{
+    if(document.pointerLockElement)document.exitPointerLock();
+    setSets(id);
+  };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const [snap, setSnap] = useState<GameSnapshot>(emptySnap);
@@ -86,6 +93,11 @@ export function HospitalApp() {
     };
   }, []);
 
+  useEffect(() => {
+    const canvas = document.getElementById("h6");
+    if (canvas) canvas.dataset.paused = String(sets !== null);
+  }, [sets]);
+
   const passage = findPassage(snap.roomId, snap.floor, snap.x, snap.y);
 
   const openTown = (id?: number) => {
@@ -111,7 +123,7 @@ export function HospitalApp() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (sets!==null || e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
       if (e.code === "KeyG") {
@@ -127,7 +139,11 @@ export function HospitalApp() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const rooms = allRooms();
+  const currentPlace=placeAt(snap.floor,snap.x,snap.y);
+  const rooms = allRooms().map(r=>{
+    const key=placeKeys.find(k=>places[k].id===r.id);
+    return key?{...r,name:places[key].title+" · "+r.name}:r;
+  });
   const filtered = rooms.filter((r) => {
     if (filterFloor !== "ALL" && r.floor !== filterFloor) return false;
     if (!query.trim()) return true;
@@ -141,16 +157,40 @@ export function HospitalApp() {
     <div
       className={
         "fixed inset-0 h-[100dvh] w-full overflow-hidden text-fg " +
-        (external ? "pointer-events-none bg-transparent" : "bg-bg")
+        (external ? "pointer-events-none bg-transparent [&>*]:pointer-events-auto" : "bg-bg")
       }
     >
       {!external && (
-        <canvas
+        <canvas data-paused={sets!==null?"true":undefined}
           ref={canvasRef}
-          className="absolute inset-0 h-full w-full touch-none"
+          className="peer absolute inset-0 h-full w-full touch-none"
           onContextMenu={(e) => e.preventDefault()}
         />
       )}
+      {currentPlace==="ward"&&sets===null&&<div className="pointer-events-none absolute inset-0 hidden place-items-center bg-bg text-fg peer-data-[ward=loading]:grid">
+        <span>Палата №12 · загрузка модели</span>
+      </div>}
+      {currentPlace==="ward"&&sets===null&&<div className="pointer-events-none absolute inset-0 hidden place-items-center bg-bg text-fg peer-data-[ward=error]:grid">
+        <span>Палата №12 · модель не загрузилась</span>
+      </div>}
+      {sets!==null && <Suspense fallback={<div className="fixed inset-0 z-[120] grid place-items-center bg-bg">Загрузка…</div>}>
+        <SetBrowser initial={sets} onExit={()=>setSets(null)} onWalk={id=>{
+          const target=placeKeys.find(k=>k===id);
+          const p=target?places[target]:null;
+          const room=p?{floor:p.floor,x0:p.x+p.eye[0],x1:p.x+p.eye[0],y0:p.y-p.eye[1],y1:p.y-p.eye[1]}:rooms.find(r=>r.id===id);
+          if(!room||!engineRef.current)return;
+          setSets(null);setTownOpen(false);setPlanOpen(false);setCatalogOpen(false);
+          engineRef.current.setMode('walk');
+          engineRef.current.teleportTo(room.floor,cx(room),cy(room));
+        }}/>
+      </Suspense>}
+      {!townOpen&&!planOpen&&!catalogOpen&&!climateOpen&&sets===null&&
+        <button type="button" className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-md border border-border bg-bg/90 px-5 py-3 text-sm text-fg" onClick={()=>showSets('')}>Декорации</button>}
+      {currentPlace && snap.mode==="walk" && !townOpen && !planOpen && !catalogOpen && !climateOpen && sets===null &&
+        <button className="absolute bottom-20 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-bg/90 px-4 py-2 text-xs text-fg" onClick={()=>{
+          const p=places[currentPlace];
+          engineRef.current?.teleportTo(p.floor,p.exit[0],p.exit[1]);
+        }}>{places[currentPlace].title} · {currentPlace==="service"?"Во двор":"В коридор"} ›</button>}
       {bootError && (
         <button
           type="button"
@@ -290,6 +330,7 @@ export function HospitalApp() {
 
       {townOpen && (
         <TownAtlas
+          onSet={showSets}
           focusId={townFocus}
           fromTitle={returnMode.current === "title"}
           onClose={closeTown}

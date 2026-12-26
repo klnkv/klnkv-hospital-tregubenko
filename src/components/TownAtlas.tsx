@@ -16,6 +16,7 @@ import { TOWN_LAYER_VIS, TOWN_LAYER_ITEMS, TownDrawnMap } from "@/components/Tow
 import { LayerVisibility, useLayerVis } from "@/components/LayerStrip";
 
 type Props = {
+  onSet:(key:string)=>void;
   focusId?: number | null;
   fromTitle?: boolean;
   onClose: () => void;
@@ -40,6 +41,7 @@ function pinFg(kind: TownLocation["kind"]): string {
 }
 
 export function TownAtlas({
+  onSet,
   focusId,
   fromTitle,
   onClose,
@@ -272,7 +274,7 @@ export function TownAtlas({
             </div>
           </div>
 
-          <Dossier
+          <Dossier onSet={onSet}
             loc={loc}
             passages={passages}
             fromTitle={fromTitle}
@@ -362,6 +364,7 @@ function Pin({
 }
 
 function Dossier({
+  onSet,
   loc,
   passages,
   fromTitle,
@@ -370,6 +373,7 @@ function Dossier({
   onLink,
 }: {
   loc: TownLocation;
+  onSet:(key:string)=>void;
   passages: ReturnType<typeof passagesForTown>;
   fromTitle?: boolean;
   onEnterHospital: () => void;
@@ -391,6 +395,7 @@ function Dossier({
             {DISTRICT_LABEL[loc.district]} · {KIND_LABEL[loc.kind]} · серии {loc.episodes}
           </p>
         </div>
+        {[1,2,3,4,5,6,11].includes(loc.id) && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(loc.id===1?"":loc.id===2?"F1-DINING":String(loc.id))}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
         {loc.id === 1 && (
           <button
             onClick={onEnterHospital}

@@ -1,3 +1,4 @@
+import {storyBlocks} from "./storyPlaces";
 import { CATALOG, SLOT_ID } from "./catalog";
 import type { CorridorDef, FloorId, Rect, RoomDef } from "./types";
 
@@ -371,7 +372,7 @@ export function corridorAt(floor: FloorId, x: number, y: number): CorridorDef | 
 }
 
 export function solidsOn(floor: FloorId): Rect[] {
-  return BLOCKERS.concat(wallsOn(floor));
+  return BLOCKERS.concat(wallsOn(floor),storyBlocks(floor));
 }
 
 export function inVolume(floor: FloorId, x: number, y: number): boolean {

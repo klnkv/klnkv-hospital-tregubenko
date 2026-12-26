@@ -1,0 +1,190 @@
+import { isRiver } from "@/game/riverSets";
+import { useEffect, useRef, useState } from "react";
+import { scenes } from "@/game/setScenes";
+import { viewSet } from "@/game/setView";
+import { townMap } from "@/game/townStudyMap";
+import "./sets.css";
+
+const map = townMap();
+const options: Record<string, [string, string]> = {
+  service: ["После разгрузки", "Вернуть ящик"],
+  ward: ["09 · Операция", "Обычный свет"],
+};
+type Props = {
+  initial: string;
+  onExit: () => void;
+  onWalk: (room: string) => void;
+};
+export default function SetBrowser({ initial, onExit, onWalk }: Props) {
+  const [key, setKey] = useState(initial),
+    [msg, setMsg] = useState(""),
+    [alt, toggle] = useState(false);
+  const stage = useRef<HTMLDivElement>(null),
+    engine = useRef<ReturnType<typeof viewSet> | null>(null);
+  const index = scenes.findIndex((s) => String(s.key) === key),
+    info = scenes[index];
+  const city = info && typeof info.key === "number";
+  const action = isRiver(info?.key) ? undefined : city ? ["Изнутри · 360°", "Общий вид"] : options[key];
+  const pick = (id: string) => {
+    toggle(false);
+    setKey(id);
+  };
+  const next = (d: number) =>
+    pick(String(scenes[(index + d + scenes.length) % scenes.length].key));
+  useEffect(() => {
+    if (!info || !stage.current) return;
+    setMsg("Загрузка…");
+    let mounted = true;
+    const fail = () => {
+      if (mounted)
+        setMsg("Сцену не удалось открыть. Проверьте поддержку WebGL 2.");
+    };
+    try {
+      const v = viewSet(stage.current, info);
+      engine.current = v;
+      v.ready
+        .then(() => {
+          if (mounted) setMsg("");
+        })
+        .catch(fail);
+      return () => {
+        mounted = false;
+        v.dispose();
+        engine.current = null;
+      };
+    } catch {
+      fail();
+    }
+  }, [info]);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.code === "Escape") {
+        if (info) pick("");
+        else onExit();
+      }
+      if (info && e.code === "ArrowLeft") next(-1);
+      if (info && e.code === "ArrowRight") next(1);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  });
+  const list = (urban: boolean) =>
+    scenes
+      .filter((s) => (typeof s.key === "number") === urban)
+      .map((s) => (
+        <button
+          key={s.key}
+          data-set={s.key}
+          onClick={() => pick(String(s.key))}
+        >
+          <i>
+            {urban ? String(s.key).padStart(2, "0") : s.area.split("  /")[0]}
+          </i>
+          <span>{s.title}</span>
+          <b>›</b>
+        </button>
+      ));
+  return (
+    <div
+      className="lr-index"
+      role="dialog"
+      aria-label="Декорации Last Resort"
+      aria-modal="true"
+    >
+      {!info ? (
+        <div className="lr-list">
+          <header>
+            <div>
+              <small>LAST RESORT TOWN</small>
+              <h1>Декорации</h1>
+            </div>
+            <button onClick={onExit}>В игру ›</button>
+          </header>
+          <div className="lr-grid">
+            <section>
+              <h2>01　Больница №6</h2>
+              {list(false)}
+            </section>
+            <section>
+              <h2>Город</h2>
+              <div
+                className="lr-map"
+                dangerouslySetInnerHTML={{ __html: map }}
+                onClick={(e) => {
+                  const n = (e.target as Element).closest("[data-id]");
+                  if (n) pick(n.getAttribute("data-id")!);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    const n = (e.target as Element).closest("[data-id]");
+                    if (n) pick(n.getAttribute("data-id")!);
+                  }
+                }}
+              />
+              {list(true)}
+            </section>
+          </div>
+        </div>
+      ) : (
+        <div className="lr-stage">
+          <header>
+            <button onClick={() => pick("")}>← Все</button>
+            <div>
+              <small>{info.area}</small>
+              <h1>{info.title}</h1>
+            </div>
+            <button onClick={() => engine.current?.reset()}>Сброс</button>
+          </header>
+          <div className="lr-field">
+            <div ref={stage} className="lr-camera" data-camera={key} />
+            {msg && <div className="lr-message">{msg}</div>}
+            <div className="lr-controls">
+              {info.marks?.map(([name, v]) => (
+                <button
+                  key={name}
+                  disabled={!!msg}
+                  onClick={() => engine.current?.focus(name, v)}
+                >
+                  {name}
+                </button>
+              ))}
+              {action && (
+                <button
+                  className="lr-primary"
+                  disabled={!!msg}
+                  onClick={() => {
+                    engine.current?.toggle(!alt);
+                    toggle(!alt);
+                  }}
+                >
+                  {action[alt ? 1 : 0]}
+                </button>
+              )}
+            </div>
+          </div>
+          <footer>
+            <button aria-label="Предыдущая" onClick={() => next(-1)}>
+              ←
+            </button>
+            <div>
+              <small>
+                {index + 1} / {scenes.length}　{" "}
+                {city && !isRiver(info.key) && !alt ? "3D" : "360°"}{" "}
+              </small>
+              <span>Потяните для поворота</span>
+            </div>
+            {!city && (
+              <button disabled={!!msg} onClick={() => onWalk(key)}>
+                Войти ›
+              </button>
+            )}
+            <button aria-label="Следующая" onClick={() => next(1)}>
+              →
+            </button>
+          </footer>
+        </div>
+      )}
+    </div>
+  );
+}
