@@ -5,6 +5,7 @@ import { allRooms, cx, cy, roomsOn } from "@/game/layout";
 import { findPassage } from "@/game/town";
 import { SHOTS, type ShotId } from "@/game/shots";
 import type { FloorId, GameMode, GameSnapshot } from "@/game/types";
+import { CityScene } from "@/components/CityScene";
 import { TownAtlas } from "@/components/TownAtlas";
 import { FloorDrawnPlan, FLOOR_LAYER_ITEMS, FLOOR_LAYER_VIS } from "@/components/FloorDrawnPlan";
 import { LayerVisibility, useLayerVis } from "@/components/LayerStrip";
@@ -46,6 +47,8 @@ export function HospitalApp() {
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [climateOpen, setClimateOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [cityId, setCityId] = useState<number | null>(null);
+  const savedHospital = useRef<GameSnapshot | null>(null);
   const [townOpen, setTownOpen] = useState(false);
   const [townFocus, setTownFocus] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -55,6 +58,7 @@ export function HospitalApp() {
   const returnMode = useRef<GameMode>("walk");
 
   useEffect(() => {
+    if (cityId !== null) return;
     const mark = window as Window & { __h6?: number };
     mark.__h6 = 1;
     document.getElementById("boot")?.remove();
@@ -72,6 +76,12 @@ export function HospitalApp() {
         });
         eng.setMode("walk");
         enterDining(eng, new URLSearchParams(window.location.search).get("room"));
+        const saved = savedHospital.current;
+        if (saved) {
+          eng.teleportTo(saved.floor, saved.x, saved.y);
+          eng.setPhase(saved.phase); eng.setSeason(saved.season); eng.setWeather(saved.weather);
+          eng.setMode("orbit"); savedHospital.current = null;
+        }
         engineRef.current = eng;
         setSnap(eng.snapshot());
         setReady(true);
@@ -83,8 +93,9 @@ export function HospitalApp() {
     return () => {
       cancelled = true;
       eng?.dispose();
+      engineRef.current = null;
     };
-  }, []);
+  }, [cityId]);
 
   const passage = findPassage(snap.roomId, snap.floor, snap.x, snap.y);
 
@@ -111,6 +122,7 @@ export function HospitalApp() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (cityId !== null) return;
       if (e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
@@ -134,6 +146,8 @@ export function HospitalApp() {
     const q = query.toLowerCase();
     return r.id.toLowerCase().includes(q) || r.name.toLowerCase().includes(q);
   });
+
+  if (cityId !== null) return <div className="fixed inset-0 z-50"><CityScene id={cityId} onBack={() => { setTownFocus(cityId); setTownOpen(true); setCityId(null); }} /></div>;
 
   const external = typeof document !== "undefined" && !!document.getElementById("h6");
 
@@ -294,6 +308,7 @@ export function HospitalApp() {
           fromTitle={returnMode.current === "title"}
           onClose={closeTown}
           onEnterHospital={enter}
+          onEnterCity={(id) => { if (!engineRef.current) return; savedHospital.current = engineRef.current.snapshot(); setReady(false); setCityId(id); }}
           onOpenPassage={(roomId) => {
             const r = rooms.find((x) => x.id === roomId);
             if (!r) return;
