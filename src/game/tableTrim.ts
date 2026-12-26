@@ -2,14 +2,9 @@ import * as T from "three";
 import { kit } from "./setKit";
 
 // Trim follows the three original settings. No changes to the table or seat positions.
-export function tableTrim() {
+export function tableTrim(silver: T.MeshStandardMaterial | T.MeshLambertMaterial) {
   const k = kit(),
     { root, box, tube } = k;
-  const silver = new T.MeshStandardMaterial({
-    color: 0xcacac6,
-    metalness: 0.58,
-    roughness: 0.2,
-  });
   const rim = new T.TorusGeometry(0.154, 0.002, 8, 64);
   const lip = new T.TorusGeometry(0.128, 0.003, 8, 64);
   const glass = new T.MeshStandardMaterial({

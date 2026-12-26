@@ -1,3 +1,4 @@
+import { roomMaterials, type RoomLook } from "./roomMaterials";
 import {buildArchive508} from "./archive508World";
 import {tableTrim} from "./tableTrim";
 import {places} from "./storyPlaces";
@@ -726,6 +727,49 @@ export function createWorld(): WorldHandle {
     sphereLight: new Instancer(sphereFine, emissiveWarm, 16, interior),
   };
 
+  // Dedicated instances prevent the dining finishes from leaking into other rooms.
+  const levelBatches = new Map<string, Instancer>();
+  const levelLooks = new Map<RoomLook, ReturnType<typeof roomMaterials>>();
+  function finish(look: RoomLook, slot: string, source: Instancer) {
+    const key = look + "/" + slot + "/" + source.mesh.geometry.uuid;
+    const prev = levelBatches.get(key);
+    if (prev) return prev;
+    let palette = levelLooks.get(look);
+    if (!palette) {
+      palette = roomMaterials(look, coarsePhone);
+      levelLooks.set(look, palette);
+    }
+    const material = palette.get(slot);
+    if (!material) return source;
+    const instance = new Instancer(source.mesh.geometry, material, source.max, interior);
+    levelBatches.set(key, instance);
+    return instance;
+  }
+  function releaseFinishes() {
+    for (const batch of levelBatches.values()) {
+      batch.mesh.removeFromParent();
+      batch.mesh.dispose();
+    }
+    for (const palette of levelLooks.values()) palette.dispose();
+    levelBatches.clear();
+    levelLooks.clear();
+  }
+  function diningBatches(staff: boolean) {
+    const scope = staff ? "personnel" : "breakfast";
+    const trim = (slot: string, source: Instancer) => finish(scope, slot, source);
+    return {
+      ...B,
+      walnut: trim("walnut", B.walnut), cylWalnut: trim("walnut", B.cylWalnut),
+      velvet: trim("velvet", B.velvet), cylVelvet: trim("velvet", B.cylVelvet),
+      wall: trim("wall", B.cloth), cloth: trim("cloth", B.cloth),
+      stone: trim("stone", B.walnut), napkin: trim("napkin", B.napkin),
+      silver: trim("silver", B.silver), cylSilver: trim("silver", B.cylSilver),
+      sphereSilver: trim("silver", B.sphereSilver),
+      brass: trim("brass", B.brass), cylBrass: trim("brass", B.cylBrass),
+      sphereBrass: trim("brass", B.sphereBrass),
+    };
+  }
+
   const diningSignM = trackM(mat("#d8d0c4", { map: tex.makeSign("ЭЛИТНАЯ СТОЛОВАЯ") }));
   if (diningSignM.map) {
     diningSignM.map.wrapS = diningSignM.map.wrapT = THREE.ClampToEdgeWrapping;
@@ -1264,7 +1308,7 @@ export function createWorld(): WorldHandle {
     rotY?: number,
   ) => void;
 
-  function armchair(dx: number, dz: number, y: number, mx: number, mz: number) {
+  function armchair(B: ReturnType<typeof diningBatches>, dx: number, dz: number, y: number, mx: number, mz: number) {
     const px = mx + dx;
     const pz = mz + dz;
     const feet: Array<[number, number]> = [
@@ -1285,6 +1329,7 @@ export function createWorld(): WorldHandle {
   }
 
   function furnishDining(add: AddFn, w: number, d: number, y: number, mx: number, mz: number, staff: boolean) {
+    const B = diningBatches(staff);
     const nWall = -d / 2 + 0.18;
     const sWall = d / 2 - 0.18;
     const eWall = w / 2 - 0.18;
@@ -1295,10 +1340,10 @@ export function createWorld(): WorldHandle {
     add(B.plaster, 0, h * 0.5, sWall, w - 0.08, h, 0.06);
     add(B.plaster, eWall, h * 0.5, 0, 0.06, h, d - 0.08);
     add(B.plaster, wWall, h * 0.5, 0, 0.06, h, d - 0.08);
-    add(B.cloth, 0, 2.22, nWall + 0.05, w - 0.4, 1.92, 0.03);
-    add(B.cloth, eWall - 0.05, 2.22, 0, 0.03, 1.92, d - 0.5);
-    add(B.cloth, -2.2, 2.22, sWall - 0.05, 6.0, 1.92, 0.03);
-    add(B.cloth, 2.2, 2.22, sWall - 0.05, 6.0, 1.92, 0.03);
+    add(B.wall, 0, 2.22, nWall + 0.05, w - 0.4, 1.92, 0.03);
+    add(B.wall, eWall - 0.05, 2.22, 0, 0.03, 1.92, d - 0.5);
+    add(B.wall, -2.2, 2.22, sWall - 0.05, 6.0, 1.92, 0.03);
+    add(B.wall, 2.2, 2.22, sWall - 0.05, 6.0, 1.92, 0.03);
 
     add(B.walnut, 0, 0.58, nWall + 0.04, w - 0.2, 1.16, 0.08);
     add(B.walnut, eWall - 0.04, 0.58, 0, 0.08, 1.16, d - 0.35);
@@ -1355,7 +1400,7 @@ export function createWorld(): WorldHandle {
     add(B.china, wWall + 0.4, 2.05, -3.6, 0.22, 0.12, 0.22);
     add(B.dark, wWall + 0.42, 1.7, 3.4, 0.06, 0.9, 0.7);
 
-    add(B.rug, 0, 0.03, 0.15, 5.4, 0.02, 4.2);
+    if (!staff) add(B.rug, 0, 0.032, 0.15, 5.4, 0.02, 4.2);
 
     add(B.walnut, 0, 0.68, 0.28, 2.9, 0.12, 1.28);
     add(B.walnut, 0, 0.76, 0.28, 3.08, 0.06, 1.4);
@@ -1370,11 +1415,12 @@ export function createWorld(): WorldHandle {
       B.cylWalnut.add(mx + lx, y + 0.34, mz + lz, 0.038, 0.54, 0.038);
     }
 
-    armchair(-0.95, -0.58, y, mx, mz);
-    armchair(0, -0.58, y, mx, mz);
-    armchair(0.95, -0.58, y, mx, mz);
+    armchair(B, -0.95, -0.58, y, mx, mz);
+    armchair(B, 0, -0.58, y, mx, mz);
+    armchair(B, 0.95, -0.58, y, mx, mz);
 
-    const trim=tableTrim();
+    const silver = B.silver.mesh.material as LitMat;
+    const trim = tableTrim(silver.clone());
     trim.position.set(mx,y,mz);storyDressing.add(trim);
     const covers = [-0.92, 0, 0.92];
     for (const dx of covers) {
@@ -1419,7 +1465,7 @@ export function createWorld(): WorldHandle {
     add(B.crystal, 4.6, 1.48, nWall + 0.32, 0.22, 0.55, 0.12);
 
     add(B.walnut, eWall - 0.12, 0.46, 0.35, 0.52, 0.92, 2.7);
-    add(B.walnut, eWall - 0.12, 0.94, 0.35, 0.56, 0.06, 2.76);
+    add(B.stone, eWall - 0.12, 0.94, 0.35, 0.56, 0.06, 2.76);
     add(B.walnut, eWall - 0.12, 1.72, 0.35, 0.48, 1.4, 0.22);
     add(B.china, eWall - 0.16, 1.55, -0.5, 0.28, 0.2, 0.28);
     add(B.china, eWall - 0.16, 1.7, -0.5, 0.22, 0.08, 0.22);
@@ -1595,6 +1641,7 @@ export function createWorld(): WorldHandle {
   }
 
   function buildFloor(floor: FloorId) {
+    releaseFinishes();
     if (archive) {
       archive.group.visible = false;
       if (coarsePhone && floor !== "F5") {
@@ -1684,7 +1731,8 @@ export function createWorld(): WorldHandle {
         slab(B.floorCon);
       } else if (kit === "lab" || kit === "samples" || kit === "ct") slab(B.floorLab);
       else if (kit === "morgue" || kit === "coldstore") slab(B.floorMorgue);
-      else if (t === "DINING" || t === "CONF") slab(B.parquet);
+      else if (t === "DINING") slab(finish(r.id === "F5-WW2" ? "personnel" : "breakfast", "parquet", B.parquet));
+      else if (t === "CONF") slab(B.parquet);
       else if (t === "KITCHEN") slab(B.tile);
       else if (t === "OR" || t === "ICU") slab(B.floorEpoxy);
       else if (t === "WC") slab(B.floorWc);
@@ -1782,6 +1830,7 @@ export function createWorld(): WorldHandle {
       nurseG.rotation.y = Math.PI * 0.5;
     }
 
+    for (const batch of levelBatches.values()) batch.commit();
     for (const b of Object.values(B)) b.commit();
   }
 
@@ -2130,6 +2179,7 @@ export function createWorld(): WorldHandle {
       splashes.instanceMatrix.needsUpdate = true;
     },
     dispose: () => {
+      releaseFinishes();
       archive?.dispose();
       generation++;
       disposeSet(ramp);

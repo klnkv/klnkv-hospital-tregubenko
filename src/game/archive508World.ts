@@ -1,3 +1,4 @@
+import { materialURL } from "./roomMaterials";
 import * as THREE from "three";
 import { archiveFiles, archiveVertices, watchArchiveSign } from "./archive508";
 
@@ -5,7 +6,8 @@ export function buildArchive508(small: boolean) {
   const group = new THREE.Group();
   group.name = "F5-508";
   const data = archiveVertices(small);
-  const batches: number[][] = [[], [], [], [], []];
+  const extra = ["R07", "R08", "R02", "R04"];
+  const batches: number[][] = Array.from({ length: 5 + extra.length }, () => []);
   const color = new THREE.Color();
   for (let i = 0; i < data.length; i += 8) {
     const u = data[i + 6],
@@ -32,11 +34,13 @@ export function buildArchive508(small: boolean) {
       geo,
       new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     );
-    mesh.name = ["furniture", "files", "archive.digitization", "bundles", "surfaces"][i];
+    mesh.name = ["furniture", "files", "archive.digitization", "bundles", "surfaces", ...extra][i];
     group.add(mesh);
     return mesh;
   });
-  const loader = new THREE.TextureLoader();
+  const manager = new THREE.LoadingManager();
+  const ready = new Promise<void>(resolve => { manager.onLoad = () => resolve(); });
+  const loader = new THREE.TextureLoader(manager);
   let disposed = false;
   const versions = meshes.map(() => 0);
   function setMap(batch: number, url: string) {
@@ -69,12 +73,13 @@ export function buildArchive508(small: boolean) {
       mat.needsUpdate = true;
     });
   }
+  extra.forEach((code, i) => setMap(5 + i, materialURL(code)));
   setMap(1, archiveFiles(small, "files"));
   setMap(3, archiveFiles(small, "bundles"));
   setMap(4, archiveFiles(small, "surfaces"));
   const stop = watchArchiveSign((url) => setMap(2, url));
   return {
-    group,
+    group, ready,
     dispose() {
       disposed = true;
       stop();

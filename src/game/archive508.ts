@@ -52,6 +52,13 @@ export function archiveVertices(small: boolean) {
       g *= fill + lamp * 0.34 + window * 0.03;
       b *= fill + lamp * 0.09 + window * 0.07;
     }
+    // Keep the original scans on file fronts. Give paper edges, carton lids,
+    // shelf enamel and vinyl individual UVs without cropping the A4 sign.
+    const extra = tile === 3 ? 8 : tile === 8 ? 10 : tile === ENAMEL ? 12 : tile === FLOOR ? 14 : 0;
+    if (extra) {
+      out.push(...p, Math.min(r, 1), Math.min(g, 1), Math.min(b, 1), extra + u, v);
+      return;
+    }
     const band = tile < 0 ? -1 : tile < 4 ? 0 : tile < 9 ? 4 : 6;
     const sub = tile < 5 ? tile : tile < 9 ? tile - 5 : tile - 9;
     const a = band < 0 ? -1 : band + (sub % 2) * 0.5 + 0.009 + 0.482 * u;
@@ -158,7 +165,7 @@ export function archiveVertices(small: boolean) {
           vertex(i + 1, j + 1);
           vertex(i, j + 1);
         }
-    } else face(e, c, l, m, rgb, tone, tile < 0 ? -1 : tile >= VENEER ? tile : tile === 7 ? 8 : 3);
+    } else face(e, c, l, m, rgb, tone, tile < 0 ? -1 : tile >= VENEER ? tile : tile === 7 || tile === 0 || tile === 5 ? 8 : 3);
     face(f, g, b, a, rgb, tone * (rgb === 0xfffce3 ? 1 : 0.49), side);
   }
   // Ring pairs give the seated blocking figure, lamp and chair a soft silhouette.

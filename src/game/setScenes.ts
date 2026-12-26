@@ -1,3 +1,4 @@
+import { roomMaterials } from "./roomMaterials";
 import {buildArchive508} from "./archive508World";
 import { buildRiver, riverScenes } from "./riverSets";
 import { tableTrim } from "./tableTrim";
@@ -137,30 +138,14 @@ async function dining(staff: boolean) {
   const model = new T.Group(),
     loader = new T.TextureLoader(),
     dark = 0x292b2e;
-  const wood = 0xfaf2ec;
-  const images = [
-    "parquet",
-    "walnut",
-    "damask",
-    "velvet",
-    "rug",
-    "china",
-    "silver",
-    "napkin",
-  ];
+  const look = roomMaterials(staff ? "personnel" : "breakfast", matchMedia("(pointer: coarse)").matches);
+  const images = staff ? ["china", "napkin"] : ["rug", "china"];
   const tex: Record<string, T.Texture> = {};
   await Promise.all(
     images.map(async (key) => {
       const t = await loader.loadAsync(publicUrl("dining/" + key + ".webp"));
       t.colorSpace = T.SRGBColorSpace;
       t.wrapS = t.wrapT = T.RepeatWrapping;
-      const n =
-        key === "parquet"
-          ? 4
-          : key === "rug" || key === "china" || key === "napkin"
-            ? 1
-            : 2;
-      t.repeat.set(n, n);
       t.anisotropy = 4;
       tex[key] = t;
     }),
@@ -170,14 +155,19 @@ async function dining(staff: boolean) {
     sphere = new T.SphereGeometry(1, 24, 16);
   const colors: Record<string, number> = {
     plaster: 0xeae6d9,
-    cloth: 0xf6f4ef,
-    walnut: wood,
-    brass: 0xd5b566,
+
     crystal: 0xdfeff8,
     dark,
-    velvet: staff ? 0x76bfea : 0xffffff,
   };
-  for (const [key, base] of Object.entries(furniture)) {
+  const layers = {
+    ...furniture,
+    cloth: furniture.cloth.filter(([, y]) => y < 2),
+    wall: furniture.cloth.filter(([, y]) => y >= 2),
+    walnut: furniture.walnut.filter(([, y]) => y !== .94),
+    stone: furniture.walnut.filter(([, y]) => y === .94),
+  };
+  for (const [key, base] of Object.entries(layers)) {
+    if (staff && key === "rug") continue;
     // The detailed cloche and goblet replace their low-poly proxies.
     if (key === "cylCrystal") continue;
     const list = base.filter(
@@ -186,19 +176,20 @@ async function dining(staff: boolean) {
         !(key === "sphereSilver" && y === 0.98),
     );
     const kind = key.replace(/^(cyl|sphere)/, "").toLowerCase();
-    const mat =
+    const finish = look.get(kind);
+    const mat = finish ?? (
       kind === "light"
         ? new T.MeshBasicMaterial({ color: 0xfff8de })
         : new T.MeshStandardMaterial({
-            map: tex[kind === "cloth" ? "damask" : kind] ?? null,
+            map: tex[kind] ?? null,
             color: colors[kind] ?? 0xffffff,
             roughness: kind === "silver" ? 0.18 : 0.69,
             metalness: kind === "silver" || kind === "brass" ? 0.31 : 0,
             transparent: kind === "crystal",
             opacity: kind === "crystal" ? 0.53 : 1,
-          });
+          }));
     if (
-      mat instanceof T.MeshStandardMaterial &&
+      !finish && mat instanceof T.MeshStandardMaterial &&
       ["napkin", "rug", "cloth", "velvet", "walnut"].includes(kind)
     ) {
       mat.bumpMap = surface(kind === "walnut" ? "oak" : "cloth").clone();
@@ -224,7 +215,7 @@ async function dining(staff: boolean) {
   }
   const floor = new T.Mesh(
     new T.BoxGeometry(12.8, 0.04, 10.2),
-    new T.MeshStandardMaterial({ map: tex.parquet }),
+    look.get("parquet")!,
   );
   floor.position.y = -0.005;
   floor.receiveShadow = true;
@@ -235,7 +226,9 @@ async function dining(staff: boolean) {
   l.shadow.mapSize.set(512, 512);
   l.shadow.bias = -0.00025;
   l.shadow.normalBias = 0.007;
-  model.add(tableTrim());
+  const silver = look.get("silver")!.clone();
+  model.add(tableTrim(silver));
+  await look.ready;
   model.add(l);
   const r = new T.PointLight(0xffffff, 6, 11, 2);
   r.position.set(-2.57, 2.38, 2.9);
@@ -274,6 +267,8 @@ export async function loadSet(key: SetKey) {
     const { scene } = await new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
       .loadAsync(publicUrl("sets/room12.glb"));
+    const finishes = roomMaterials("ward", matchMedia("(pointer: coarse)").matches);
+    const replaced = new Set<T.MeshStandardMaterial>();
     scene.traverse((m) => {
       if (m instanceof T.Mesh) {
         const material = m.material;
@@ -308,9 +303,20 @@ export async function loadSet(key: SetKey) {
           m.material.metalness = 0.48;
           m.material.roughness = 0.32;
         }
+        if (material instanceof T.MeshStandardMaterial) {
+          const slot = /Old vinyl/.test(material.name) ? "floor"
+            : /Sage/.test(material.name) ? "wall"
+            : /Brushed steel/.test(material.name) ? "steel" : null;
+          if (slot) {
+            replaced.add(material);
+            m.material = finishes.get(slot)!;
+          }
+        }
         m.receiveShadow = true;
       }
     });
+    if (replaced.size) await finishes.ready;
+    for (const material of replaced) material.dispose();
     const a = new T.PointLight(0xedf6ff, 26, 12, 2);
     a.position.set(3.36, 2.81, -6.08);
     a.castShadow = true;
@@ -330,6 +336,7 @@ export async function loadSet(key: SetKey) {
   if (key === "archive") {
     const room = new T.Group();
     const archive = buildArchive508(matchMedia("(pointer: coarse)").matches);
+    await archive.ready;
     room.add(archive.group);
     room.userData.releaseArchive = archive.dispose;
     // Standalone viewer only: frame the existing south entrance.
