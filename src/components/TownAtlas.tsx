@@ -1,3 +1,4 @@
+import { hasCityScene } from "@/game/city/registry";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DISTRICT_LABEL,
@@ -21,6 +22,7 @@ type Props = {
   onClose: () => void;
   onEnterHospital: () => void;
   onOpenPassage: (roomId: string) => void;
+  onEnterCity?: (id: number) => void;
 };
 
 const DISTRICTS: Array<DistrictId | "ALL"> = [
@@ -45,6 +47,7 @@ export function TownAtlas({
   onClose,
   onEnterHospital,
   onOpenPassage,
+  onEnterCity,
 }: Props) {
   const tapRef = useRef<(x: number, y: number) => void>(() => {});
   const map = usePanZoom({
@@ -278,6 +281,7 @@ export function TownAtlas({
             fromTitle={fromTitle}
             onEnterHospital={onEnterHospital}
             onOpenPassage={onOpenPassage}
+            onEnterCity={onEnterCity}
             onLink={(id) => centerOn(id, Math.max(map.zoom, 2.05))}
           />
         </div>
@@ -367,6 +371,7 @@ function Dossier({
   fromTitle,
   onEnterHospital,
   onOpenPassage,
+  onEnterCity,
   onLink,
 }: {
   loc: TownLocation;
@@ -374,6 +379,7 @@ function Dossier({
   fromTitle?: boolean;
   onEnterHospital: () => void;
   onOpenPassage: (roomId: string) => void;
+  onEnterCity?: (id: number) => void;
   onLink: (id: number) => void;
 }) {
   return (
@@ -391,6 +397,7 @@ function Dossier({
             {DISTRICT_LABEL[loc.district]} · {KIND_LABEL[loc.kind]} · серии {loc.episodes}
           </p>
         </div>
+        {hasCityScene(loc.id) && onEnterCity && <button onClick={() => onEnterCity(loc.id)} className="h-10 rounded-md bg-fg px-4 text-sm text-accent-fg">Войти в 3D</button>}
         {loc.id === 1 && (
           <button
             onClick={onEnterHospital}
