@@ -755,6 +755,9 @@ export function createWorld(): WorldHandle {
     const trim = (slot: string, source: Instancer) => finish(scope, slot, source);
     return {
       ...B,
+      plaster: trim("plaster", B.plaster),
+      panel: trim("panel", B.dark),
+      rug: staff ? B.rug : trim("rug", B.rug),
       walnut: trim("walnut", B.walnut), cylWalnut: trim("walnut", B.cylWalnut),
       velvet: trim("velvet", B.velvet), cylVelvet: trim("velvet", B.cylVelvet),
       wall: trim("wall", B.cloth), cloth: trim("cloth", B.cloth),
@@ -1399,10 +1402,10 @@ export function createWorld(): WorldHandle {
     add(B.walnut, -3.4, 1.08, nWall + 0.28, 0.06, 1.12, 0.5);
     add(B.walnut, 3.4, 1.08, nWall + 0.28, 0.06, 1.12, 0.5);
     for (const dx of [-4.5, -3.1, -1.7, -0.3, 1.1, 2.5, 3.9]) {
-      add(B.dark, dx, 0.52, nWall + 0.56, 1.05, 0.82, 0.02);
+      add(B.panel, dx, 0.52, nWall + 0.56, 1.05, 0.82, 0.02);
     }
     for (const dx of [-4.0, -2.2, -0.4, 1.4, 3.2]) {
-      add(B.dark, dx, 1.75, nWall + 0.34, 1.35, 0.9, 0.015);
+      add(B.panel, dx, 1.75, nWall + 0.34, 1.35, 0.9, 0.015);
     }
     B.cylSilver.add(mx, y + 1.48, mz + nWall + 0.32, 0.16, 0.42, 0.16);
     B.cylSilver.add(mx, y + 1.72, mz + nWall + 0.32, 0.12, 0.1, 0.12);
@@ -1452,13 +1455,15 @@ export function createWorld(): WorldHandle {
     B.sphereBrass.add(mx, y + 2.2, mz + nWall + 0.1, 0.38, 0.5, 0.025);
 
     diningLight.visible = true;
-    diningLight.position.set(mx, y + 2.7, mz + 0.28);
+    diningLight.intensity = staff ? 8.35 : 5.9;
+    diningLight.position.set(mx - 0.18, y + 2.66, mz + 0.22);
     diningFill.visible = true;
-    diningFill.position.set(mx - 2.2, y + 1.6, mz + 2.4);
+    diningFill.intensity = staff ? 7.25 : 5.3;
+    diningFill.position.set(mx - 3.75, y + 2.48, mz - 1.12);
 
     // Share the set. The breakfast cast and the elite plaque belong to F1 only.
-    diningLight.color.setHex(staff ? 0xdceaff : 0xffe2b8);
-    diningFill.color.setHex(staff ? 0xeaf2ff : 0xf3d7a0);
+    diningLight.color.setHex(staff ? 0xe2f3fa : 0xffd29b);
+    diningFill.color.setHex(staff ? 0xc6e6e2 : 0xffe3c0);
     if (staff) return;
 
     diningPlaque.visible = true;
