@@ -198,7 +198,8 @@ export function mountEngine(
     );
   }
 
-  let world: WorldHandle = phone ? gateStub() : createWorld();
+  let usingGateStub = phone;
+  let world: WorldHandle = usingGateStub ? gateStub() : createWorld();
   scene.add(world.root);
   if (!phone) world.attachRain(camera);
   let phase: DayPhase = "night";
@@ -292,7 +293,7 @@ export function mountEngine(
     const outside = mode === "shot" || mode === "orbit" || mode === "title" || isOutside(floor, x, y);
     const inside = (mode === "walk" || mode === "plan") && !outside;
     world.setMassingVisible(!inside);
-    if (inside && floor !== interiorFloor) {
+    if (inside && !usingGateStub && floor !== interiorFloor) {
       world.setInteriorFloor(floor);
       interiorFloor = floor;
     }
@@ -731,11 +732,10 @@ export function mountEngine(
         scene.remove(world.root);
         world.dispose();
         world = next;
+        usingGateStub = false;
+        interiorFloor = undefined;
         scene.add(world.root);
         world.attachRain(camera);
-        // A direct room link may already have entered the temporary gate scene.
-        // The real world still needs to build the selected floor.
-        interiorFloor = undefined;
         world.setMassingVisible(true);
         syncVis();
       } catch (err) {
