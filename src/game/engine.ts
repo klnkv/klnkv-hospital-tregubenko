@@ -280,8 +280,8 @@ export function mountEngine(
   }
 
   world.setMassingVisible(true);
-  let interiorReady = !phone;
-  if (!phone) world.setInteriorFloor(floor);
+  // Wait until the selected floor is actually visible (including direct room links).
+  let interiorFloor: FloorId | undefined;
 
   const held = (): Keys => {
     if (injectKeys) return new Set(injectKeys);
@@ -292,9 +292,9 @@ export function mountEngine(
     const outside = mode === "shot" || mode === "orbit" || mode === "title" || isOutside(floor, x, y);
     const inside = (mode === "walk" || mode === "plan") && !outside;
     world.setMassingVisible(!inside);
-    if (inside && !interiorReady) {
-      interiorReady = true;
+    if (inside && floor !== interiorFloor) {
       world.setInteriorFloor(floor);
+      interiorFloor = floor;
     }
     const fall = !inside && mode !== "plan" ? precipOf(weather) : "none";
     world.setPrecip(fall, mode === "walk" && weather === "rain");
@@ -608,7 +608,6 @@ export function mountEngine(
 
   function setFloor(next: FloorId, keepXy = false) {
     floor = next;
-    world.setInteriorFloor(next);
     if (!keepXy) {
       if (next === "F1") {
         x = SPAWN_DOOR.x;
@@ -703,7 +702,6 @@ export function mountEngine(
 
   function teleportTo(f: FloorId, bx: number, by: number) {
     floor = f;
-    world.setInteriorFloor(f);
     x = bx;
     y = by;
     const room = roomAt(f, bx, by);
@@ -737,7 +735,7 @@ export function mountEngine(
         world.attachRain(camera);
         // A direct room link may already have entered the temporary gate scene.
         // The real world still needs to build the selected floor.
-        interiorReady = false;
+        interiorFloor = undefined;
         world.setMassingVisible(true);
         syncVis();
       } catch (err) {

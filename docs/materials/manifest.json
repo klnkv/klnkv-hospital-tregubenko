@@ -1,0 +1,892 @@
+{
+  "mapsLicense": "CC0-1.0",
+  "materials": [
+    {
+      "k": "L01",
+      "id": "black_walnut_veneer_02",
+      "name": "Чёрный орех",
+      "use": "Буфет и стол",
+      "note": "Затемнить шпон морилкой в материале. На фасадах пустить волокна вертикально, на столешнице вдоль стола.",
+      "url": "https://polyhaven.com/a/black_walnut_veneer_02",
+      "authors": "Jenelle van Heerden",
+      "mm": [
+        1000,
+        1000
+      ],
+      "maps": {
+        "Color": {
+          "path": "L01_black_walnut_veneer_02/black_walnut_veneer_02_Diffuse.jpg",
+          "sha256": "ac4cd64753a55684efe4ccaf6f81b465e237a8a885fffb95377cc371924c0f88",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/black_walnut_veneer_02/black_walnut_veneer_02_diff_2k.jpg",
+          "runtime": "public/materials/r10/L01-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L01_black_walnut_veneer_02/black_walnut_veneer_02_nor_gl.jpg",
+          "sha256": "125a46a42525157cb2cf277b712c9933a76518d5a729b43caafce1aebd96bbbb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/black_walnut_veneer_02/black_walnut_veneer_02_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/L01-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "L01_black_walnut_veneer_02/black_walnut_veneer_02_arm.jpg",
+          "sha256": "46b529014db08da7ffa1349c528b69d35cf0631310e64e02f139243651b03c7b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/black_walnut_veneer_02/black_walnut_veneer_02_arm_2k.jpg",
+          "runtime": "public/materials/r10/L01-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "L02",
+      "id": "herringbone_parquet",
+      "name": "Паркет ёлочкой",
+      "use": "Пол под люстрой",
+      "note": "Пусть пол отражает широкое пятно света, а рисунок дерева виден между ножками кресел.",
+      "url": "https://polyhaven.com/a/herringbone_parquet",
+      "authors": "Jenelle van Heerden, Sergej Majboroda",
+      "mm": [
+        3400.0,
+        3400.0
+      ],
+      "maps": {
+        "Color": {
+          "path": "L02_herringbone_parquet/herringbone_parquet_Diffuse.jpg",
+          "sha256": "8305c12adf1da61f4d267611948bfdc9293c9b9915da64e41cc1ab68c0167ff1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_diff_2k.jpg",
+          "runtime": "public/materials/r10/L02-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L02_herringbone_parquet/herringbone_parquet_nor_gl.jpg",
+          "sha256": "8891325197ab8a77689506118fade7bc812944a03bcce47b802e4b8742e590cd",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/L02-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "L02_herringbone_parquet/herringbone_parquet_arm.jpg",
+          "sha256": "300b8df5e0aeec4133722b64d271bfac91a965c4a42cdfa46dff82562e471916",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_arm_2k.jpg",
+          "runtime": "public/materials/r10/L02-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "L03",
+      "id": "rough_linen",
+      "name": "Льняное полотно",
+      "use": "Скатерть и салфетки",
+      "note": "Исходник голубой. Для белого льна взять переплетение из карты нормалей и задать тёплую белую основу без синего оттенка.",
+      "url": "https://polyhaven.com/a/rough_linen",
+      "authors": "colormass, Rico Cilliers",
+      "mm": [
+        270.7,
+        271.3
+      ],
+      "maps": {
+        "Color": {
+          "path": "L03_rough_linen/rough_linen_Diffuse.jpg",
+          "sha256": "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_diff_2k.jpg",
+          "runtime": "public/materials/r10/L03-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L03_rough_linen/rough_linen_nor_gl.jpg",
+          "sha256": "c5733ad50cfe0f90c546f3d4076590c1c78a4fd1a83c967cc9c92dc8175b99e6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/L03-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "L03_rough_linen/rough_linen_arm.jpg",
+          "sha256": "c5f29705fc1843c15f48ca187bec1d8b61bccb5859cbbf9a8b793eb172f0593b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_arm_2k.jpg",
+          "runtime": "public/materials/r10/L03-ARM.webp"
+        }
+      },
+      "px": "2048x2052"
+    },
+    {
+      "k": "L04",
+      "id": "quatrefoil_jacquard_fabric",
+      "name": "Рельефный жаккард",
+      "use": "Дамаск и портьеры",
+      "note": "На складках оставить орнамент видимым только в боковом свете. Бордовый исходник тонировать под утверждённый дамаск.",
+      "url": "https://polyhaven.com/a/quatrefoil_jacquard_fabric",
+      "authors": "colormass, Rico Cilliers",
+      "mm": [
+        280.1,
+        283.8
+      ],
+      "maps": {
+        "Color": {
+          "path": "L04_quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_Diffuse.jpg",
+          "sha256": "7ecc9e2c7f0e8640d229fefc7f97f0cb5615a73687c258d42072facc31f743cd",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_diff_2k.jpg",
+          "runtime": "public/materials/r10/L04-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L04_quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_nor_gl.jpg",
+          "sha256": "56526e6c911b17e572a41aae99b0b09f8f67ac3be75b693435a529e2c4dddb5a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/L04-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "L04_quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_arm.jpg",
+          "sha256": "1ccf792f6da201ed7a024f72f545255647fba0b02d5a552c8a10e1e4bc696580",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_arm_2k.jpg",
+          "runtime": "public/materials/r10/L04-ARM.webp"
+        }
+      },
+      "px": "2048x2075"
+    },
+    {
+      "k": "L05",
+      "id": "velour_velvet",
+      "name": "Бархат",
+      "use": "Три кресла",
+      "note": "Ворс должен светлеть по краям спинок. Для кресел и зелёного дивана взять разные оттенки одного материала.",
+      "url": "https://polyhaven.com/a/velour_velvet",
+      "authors": "colormass, Rico Cilliers",
+      "mm": [
+        284.2,
+        273.5
+      ],
+      "maps": {
+        "Color": {
+          "path": "L05_velour_velvet/velour_velvet_Diffuse.jpg",
+          "sha256": "7c81a1577f50a023825d8d5e26ec7f8596e47534d8ff601aa0b074980833e875",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_diff_2k.jpg",
+          "runtime": "public/materials/r10/L05-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L05_velour_velvet/velour_velvet_nor_gl.jpg",
+          "sha256": "20207c7b1e4328f8b8b635435d33d5adf23c44f045d1f711b4105999d1883745",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/L05-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "L05_velour_velvet/velour_velvet_arm.jpg",
+          "sha256": "13a25a85c9d082fc55cfb0db1a9a4a860d5db0c9fbdbffb9309810210d281016",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/velour_velvet/velour_velvet_arm_2k.jpg",
+          "runtime": "public/materials/r10/L05-ARM.webp"
+        }
+      },
+      "px": "2048x1971"
+    },
+    {
+      "k": "L06",
+      "id": "Metal048A",
+      "name": "Полированный металл",
+      "use": "Основа под латунь",
+      "note": "Это золотистый металл. Для латуни приглушить жёлтый тон и расширить блик. Только ручки и тонкие канты.",
+      "url": "https://ambientcg.com/view?id=Metal048A",
+      "authors": "ambientCG",
+      "mm": [],
+      "maps": {
+        "Color": {
+          "path": "L06_Metal048A/Metal048A_2K-JPG_Color.jpg",
+          "sha256": "04091139f43a4d59ecfbf8606b748f35b61493c0b3c6172fa73e9db8f1d1c490",
+          "url": "https://ambientcg.com/get?file=Metal048A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L06-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L06_Metal048A/Metal048A_2K-JPG_NormalGL.jpg",
+          "sha256": "ae1865ba7fa35527fb41915ba7dfd0b47c5d6432bc1b09b1d3daec544ae70961",
+          "url": "https://ambientcg.com/get?file=Metal048A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L06-NormalGL.webp"
+        },
+        "Roughness": {
+          "path": "L06_Metal048A/Metal048A_2K-JPG_Roughness.jpg",
+          "sha256": "db1f3aba87724dc4de89dea1072c250f4b4c4637e9cc33627b5555bca931c2ec",
+          "url": "https://ambientcg.com/get?file=Metal048A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L06-Roughness.webp"
+        },
+        "Metalness": {
+          "path": "L06_Metal048A/Metal048A_2K-JPG_Metalness.jpg",
+          "sha256": "86928dad393b8084db75fa77356ae91c8fd23889c33763789f9dec900266a4f5",
+          "url": "https://ambientcg.com/get?file=Metal048A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L06-Metalness.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "L07",
+      "id": "Metal049A",
+      "name": "Серебристая полировка",
+      "use": "Три колпака",
+      "note": "Сохранить один ясный блик на ручке колпака. Подхватить его на фурнитуре ящика в начале следующей серии.",
+      "url": "https://ambientcg.com/view?id=Metal049A",
+      "authors": "ambientCG",
+      "mm": [],
+      "maps": {
+        "Color": {
+          "path": "L07_Metal049A/Metal049A_2K-JPG_Color.jpg",
+          "sha256": "c1a10d52fdff335204c5105531e563f4cb36e48df2cdf2f2be2fa4535a31a658",
+          "url": "https://ambientcg.com/get?file=Metal049A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L07-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L07_Metal049A/Metal049A_2K-JPG_NormalGL.jpg",
+          "sha256": "8c85a1e25aeb40bf8c00d03e2ba7caee6ecc5692a4c33d3b12e80cdc3c1d8113",
+          "url": "https://ambientcg.com/get?file=Metal049A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L07-NormalGL.webp"
+        },
+        "Roughness": {
+          "path": "L07_Metal049A/Metal049A_2K-JPG_Roughness.jpg",
+          "sha256": "037db8698cbb75d85ea377e1ce75ee0b54dcf4d481fe4ca6dfc92202bb02b81c",
+          "url": "https://ambientcg.com/get?file=Metal049A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L07-Roughness.webp"
+        },
+        "Metalness": {
+          "path": "L07_Metal049A/Metal049A_2K-JPG_Metalness.jpg",
+          "sha256": "840760dbcea6fb163553d93c1617950f0e190b18ceb0e1c7d7b005f57ffc5b66",
+          "url": "https://ambientcg.com/get?file=Metal049A_2K-JPG.zip",
+          "runtime": "public/materials/r10/L07-Metalness.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "L08",
+      "id": "marble_01",
+      "name": "Мраморные плиты",
+      "use": "Камень у консоли",
+      "note": "Проба для каменных вставок. На поверхности консоли взять участок без межплиточного шва. Паркет оставить.",
+      "url": "https://polyhaven.com/a/marble_01",
+      "authors": "Rob Tuytel",
+      "mm": [
+        1500,
+        1500
+      ],
+      "maps": {
+        "Color": {
+          "path": "L08_marble_01/marble_01_Diffuse.jpg",
+          "sha256": "d403786171716f86718bdd67eba923d4fb6125c0636bacef0e6a21dd5d623a48",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_diff_2k.jpg",
+          "runtime": "public/materials/r10/L08-Color.webp"
+        },
+        "NormalGL": {
+          "path": "L08_marble_01/marble_01_nor_gl.jpg",
+          "sha256": "d5e17ccb2913adbf28fcb781fddf0aa711259ddea6c1c918442f9a3589aa4660",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/L08-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "L08_marble_01/marble_01_arm.jpg",
+          "sha256": "28a022c868faf8d893a23082c54494fdc3381db302b05bcbf7f310d353d7464a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_arm_2k.jpg",
+          "runtime": "public/materials/r10/L08-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R01",
+      "id": "old_linoleum_flooring_01",
+      "name": "Узорный линолеум",
+      "use": "Столовая персонала",
+      "note": "Сохранить рисунок под столом. Под ножками кресел локально затереть верхний слой. Пол вымыт, узор выцвел.",
+      "url": "https://polyhaven.com/a/old_linoleum_flooring_01",
+      "authors": "Charlotte Baglioni",
+      "mm": [
+        1990.0,
+        1990.0
+      ],
+      "maps": {
+        "Color": {
+          "path": "R01_old_linoleum_flooring_01/old_linoleum_flooring_01_Diffuse.jpg",
+          "sha256": "ef60d08efe91b2c79fa215affd73e2ba7e81ae175a61651e6bd9f2f3ff3607f5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_linoleum_flooring_01/old_linoleum_flooring_01_diff_2k.jpg",
+          "runtime": "public/materials/r10/R01-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R01_old_linoleum_flooring_01/old_linoleum_flooring_01_nor_gl.jpg",
+          "sha256": "9d3d36b6d6961b3b98dc33590cacccf54be4ca0a9910e2801f84782457183097",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_linoleum_flooring_01/old_linoleum_flooring_01_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/R01-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "R01_old_linoleum_flooring_01/old_linoleum_flooring_01_arm.jpg",
+          "sha256": "ada039212d9433dab61d9e38029be8ebbc4104e609b986d38e3fbfef84733b8e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_linoleum_flooring_01/old_linoleum_flooring_01_arm_2k.jpg",
+          "runtime": "public/materials/r10/R01-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R02",
+      "id": "green_metal_rust",
+      "name": "Старая эмаль",
+      "use": "Шкафчики и каркасы",
+      "note": "Потёртость оставить на кромке дверцы и у замка. В столовой достаточно одного скола на каркасе стула.",
+      "url": "https://polyhaven.com/a/green_metal_rust",
+      "authors": "Rob Tuytel",
+      "mm": [
+        1000,
+        1000
+      ],
+      "maps": {
+        "Color": {
+          "path": "R02_green_metal_rust/green_metal_rust_Diffuse.jpg",
+          "sha256": "727515554ffb6410be82d3625a2837fe46612cb186ec391f77c50bd52c4d7ab2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_metal_rust/green_metal_rust_diff_2k.jpg",
+          "runtime": "public/materials/r10/R02-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R02_green_metal_rust/green_metal_rust_nor_gl.jpg",
+          "sha256": "45ec5d256c91ccf4a87dd4c4a90f6c58b460f3862287f014bfde432055ece239",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_metal_rust/green_metal_rust_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/R02-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "R02_green_metal_rust/green_metal_rust_arm.jpg",
+          "sha256": "5e6592a800b82bff8cd24fa0ceb84588c1396ee56992ab8c85fd44f607f4de46",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_metal_rust/green_metal_rust_arm_2k.jpg",
+          "runtime": "public/materials/r10/R02-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R03",
+      "id": "peeling_painted_wall",
+      "name": "Отслоившаяся краска",
+      "use": "Закрытое крыло",
+      "note": "Сколы собрать по низу стены и вдоль пути каталок. Самые крупные оставить в заброшенной части.",
+      "url": "https://polyhaven.com/a/peeling_painted_wall",
+      "authors": "Dimitrios Savva",
+      "mm": [
+        1800.0,
+        1800.0
+      ],
+      "maps": {
+        "Color": {
+          "path": "R03_peeling_painted_wall/peeling_painted_wall_Diffuse.jpg",
+          "sha256": "49e438e8a0195c20b1ac73fa2a4763409ec7d6bc005fb48d53f30a1ec5d73d05",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_diff_2k.jpg",
+          "runtime": "public/materials/r10/R03-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R03_peeling_painted_wall/peeling_painted_wall_nor_gl.jpg",
+          "sha256": "62d09e8db4ef1969f1f50986081af0dbbac64d3784adc0ff09ff020bf1ab9c91",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/R03-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "R03_peeling_painted_wall/peeling_painted_wall_arm.jpg",
+          "sha256": "be7375003fd99dde094bf2448954ddf2220110da7d2f587d2a5241529e5db6b3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_arm_2k.jpg",
+          "runtime": "public/materials/r10/R03-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R04",
+      "id": "linoleum_brown",
+      "name": "Мелкозернистый линолеум",
+      "use": "Палата и служебная зона",
+      "note": "В палате приглушить отражение. В коридоре поверх того же пола проложить отдельную узкую дорожку от мокрых колёс.",
+      "url": "https://polyhaven.com/a/linoleum_brown",
+      "authors": "Rob Tuytel",
+      "mm": [
+        2000,
+        2000
+      ],
+      "maps": {
+        "Color": {
+          "path": "R04_linoleum_brown/linoleum_brown_Diffuse.jpg",
+          "sha256": "8ef8462f319087f59ca05754ca30cf2e3d93d53121156976bb10c402bd8dda3b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/linoleum_brown/linoleum_brown_diff_2k.jpg",
+          "runtime": "public/materials/r10/R04-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R04_linoleum_brown/linoleum_brown_nor_gl.jpg",
+          "sha256": "8a5c6b16511013eaecd8e9307d884a92ba795938bd72a5a87bde685e8d982857",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/linoleum_brown/linoleum_brown_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/R04-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "R04_linoleum_brown/linoleum_brown_arm.jpg",
+          "sha256": "1e86627a0abbbce1ce239d155ac906112d16dd5ffe764645a5b987b2131db0a8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/linoleum_brown/linoleum_brown_arm_2k.jpg",
+          "runtime": "public/materials/r10/R04-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R05",
+      "id": "painted_plaster_wall",
+      "name": "Крашеная штукатурка",
+      "use": "Стена за раковиной",
+      "note": "В палате тонировать под шалфейный тон #c0c9b8 из V6. Не добавлять контрастные пятна за рукой Егора.",
+      "url": "https://polyhaven.com/a/painted_plaster_wall",
+      "authors": "Amal Kumar",
+      "mm": [
+        2000,
+        2000
+      ],
+      "maps": {
+        "Color": {
+          "path": "R05_painted_plaster_wall/painted_plaster_wall_Diffuse.jpg",
+          "sha256": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg",
+          "runtime": "public/materials/r10/R05-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R05_painted_plaster_wall/painted_plaster_wall_nor_gl.jpg",
+          "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/R05-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "R05_painted_plaster_wall/painted_plaster_wall_arm.jpg",
+          "sha256": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_arm_2k.jpg",
+          "runtime": "public/materials/r10/R05-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R06",
+      "id": "Metal009",
+      "name": "Сталь с рисками",
+      "use": "Раковина и поднос",
+      "note": "Царапины идут по направлению мытья. Отражение лампы растянуть, чтобы точечный блик оставался за камнем.",
+      "url": "https://ambientcg.com/view?id=Metal009",
+      "authors": "ambientCG",
+      "mm": [],
+      "maps": {
+        "Color": {
+          "path": "R06_Metal009/Metal009_2K-JPG_Color.jpg",
+          "sha256": "209d3bb050be9f58c5af179d9712fa7799567a4cd50afd338d37674bdcff765b",
+          "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+          "runtime": "public/materials/r10/R06-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R06_Metal009/Metal009_2K-JPG_NormalGL.jpg",
+          "sha256": "8773d9e97a4b057ced3e538d8ecc6069d27c8948191d61daf79b9ad93d93e3b3",
+          "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+          "runtime": "public/materials/r10/R06-NormalGL.webp"
+        },
+        "Roughness": {
+          "path": "R06_Metal009/Metal009_2K-JPG_Roughness.jpg",
+          "sha256": "e802f013b93cb1bd4b55cd91f02a1863233475a7f8bd0e6755cfaa447a729674",
+          "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+          "runtime": "public/materials/r10/R06-Roughness.webp"
+        },
+        "Metalness": {
+          "path": "R06_Metal009/Metal009_2K-JPG_Metalness.jpg",
+          "sha256": "b65d6b9091747bd81ee58adedcb6209d8ee21b2bde9298d7216989ada85ef622",
+          "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+          "runtime": "public/materials/r10/R06-Metalness.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R07",
+      "id": "Paper006",
+      "name": "Старая бумага",
+      "use": "Личные дела",
+      "note": "Различать толщину и края листов. Год и записи хранить отдельным слоем. Лист А4 над стендом оставить белым.",
+      "url": "https://ambientcg.com/view?id=Paper006",
+      "authors": "ambientCG",
+      "mm": [],
+      "maps": {
+        "Color": {
+          "path": "R07_Paper006/Paper006_2K-JPG_Color.jpg",
+          "sha256": "ed6a01da6e497e336faf11af28c3157d546e9bcec9c79ccf9fa9ee8c02a11b6e",
+          "url": "https://ambientcg.com/get?file=Paper006_2K-JPG.zip",
+          "runtime": "public/materials/r10/R07-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R07_Paper006/Paper006_2K-JPG_NormalGL.jpg",
+          "sha256": "8e7012f28573dc10d11bfbd9fce89c514b0e293501886f3678e5e40d89fe0247",
+          "url": "https://ambientcg.com/get?file=Paper006_2K-JPG.zip",
+          "runtime": "public/materials/r10/R07-NormalGL.webp"
+        },
+        "Roughness": {
+          "path": "R07_Paper006/Paper006_2K-JPG_Roughness.jpg",
+          "sha256": "6fefdee7ca9b751dfb1864a9a010c934bcf3bd4543bacf267fa060f52fe34c4d",
+          "url": "https://ambientcg.com/get?file=Paper006_2K-JPG.zip",
+          "runtime": "public/materials/r10/R07-Roughness.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R08",
+      "id": "Cardboard003",
+      "name": "Мятый картон",
+      "use": "Короба архива",
+      "note": "Фактуру применять на клапанах и сбитых углах. На лицевых сторонах оставить место для читаемых ярлыков.",
+      "url": "https://ambientcg.com/view?id=Cardboard003",
+      "authors": "ambientCG",
+      "mm": [],
+      "maps": {
+        "Color": {
+          "path": "R08_Cardboard003/Cardboard003_2K-JPG_Color.jpg",
+          "sha256": "216b99581807c961727945e52cf5292ac7e51139cdef04f3dc27ce65d0201f10",
+          "url": "https://ambientcg.com/get?file=Cardboard003_2K-JPG.zip",
+          "runtime": "public/materials/r10/R08-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R08_Cardboard003/Cardboard003_2K-JPG_NormalGL.jpg",
+          "sha256": "6bbcd29e8547802652b53cb65cb00091d86b629ab7c79290ffaad60e37c014aa",
+          "url": "https://ambientcg.com/get?file=Cardboard003_2K-JPG.zip",
+          "runtime": "public/materials/r10/R08-NormalGL.webp"
+        },
+        "Roughness": {
+          "path": "R08_Cardboard003/Cardboard003_2K-JPG_Roughness.jpg",
+          "sha256": "9f9221770ac51509d803106b41f8032b558cf642e2a1f3825d8a3d1f095d9d6e",
+          "url": "https://ambientcg.com/get?file=Cardboard003_2K-JPG.zip",
+          "runtime": "public/materials/r10/R08-Roughness.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "R09",
+      "id": "decrepit_wallpaper",
+      "name": "Выцветшие обои",
+      "use": "Квартира и проба дома",
+      "note": "Рисунок достаточно тихий, чтобы трещина читалась издалека. Саму трещину хранить отдельно.",
+      "url": "https://polyhaven.com/a/decrepit_wallpaper",
+      "authors": "Rob Tuytel",
+      "mm": [
+        2500,
+        2500
+      ],
+      "maps": {
+        "Color": {
+          "path": "R09_decrepit_wallpaper/decrepit_wallpaper_Diffuse.jpg",
+          "sha256": "6a16d2c30016b98cce1176e85c64075fe48255d0302e7d7b9f71198fbe818cf1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/decrepit_wallpaper/decrepit_wallpaper_diff_2k.jpg",
+          "runtime": "public/materials/r10/R09-Color.webp"
+        },
+        "NormalGL": {
+          "path": "R09_decrepit_wallpaper/decrepit_wallpaper_nor_gl.jpg",
+          "sha256": "95507032d5039128729d132c0a5ce76e3fa0e43c8db077b480498ab6cbb42ed9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/decrepit_wallpaper/decrepit_wallpaper_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/R09-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "R09_decrepit_wallpaper/decrepit_wallpaper_arm.jpg",
+          "sha256": "e89b1111b3c9567e2f46b58338e1f8158eac9b1f4b59cf762bb65db2fb965525",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/decrepit_wallpaper/decrepit_wallpaper_arm_2k.jpg",
+          "runtime": "public/materials/r10/R09-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C01",
+      "id": "concrete_floor_worn_001",
+      "name": "Затёртый бетон",
+      "use": "Рампа разгрузки",
+      "note": "Воду дать отдельной маской шероховатости. Колея от тележки должна продолжиться за дверью в следующей серии.",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "authors": "Dimitrios Savva, Rico Cilliers",
+      "mm": [
+        3000,
+        3000.0
+      ],
+      "maps": {
+        "Color": {
+          "path": "C01_concrete_floor_worn_001/concrete_floor_worn_001_Diffuse.jpg",
+          "sha256": "e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_001/concrete_floor_worn_001_diff_2k.jpg",
+          "runtime": "public/materials/r10/C01-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C01_concrete_floor_worn_001/concrete_floor_worn_001_nor_gl.jpg",
+          "sha256": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C01-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C01_concrete_floor_worn_001/concrete_floor_worn_001_arm.jpg",
+          "sha256": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_001/concrete_floor_worn_001_arm_2k.jpg",
+          "runtime": "public/materials/r10/C01-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C02",
+      "id": "terrazzo_tiles",
+      "name": "Песочное терраццо",
+      "use": "Пост Томы",
+      "note": "Сохранить мелкую крошку и чистую дорожку перед стойкой. Светлый пол отделяет силуэт подноса от фона.",
+      "url": "https://polyhaven.com/a/terrazzo_tiles",
+      "authors": "Amal Kumar",
+      "mm": [
+        2000,
+        2000
+      ],
+      "maps": {
+        "Color": {
+          "path": "C02_terrazzo_tiles/terrazzo_tiles_Diffuse.jpg",
+          "sha256": "26cc390c19e468de03fc9699198398590a7adc1ddd4972e6d6fb65d76403bb66",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_diff_2k.jpg",
+          "runtime": "public/materials/r10/C02-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C02_terrazzo_tiles/terrazzo_tiles_nor_gl.jpg",
+          "sha256": "48f79a943f626c90cfeac4528b765d9f7df862883890a9d05ddf00a2209e0fa4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C02-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C02_terrazzo_tiles/terrazzo_tiles_arm.jpg",
+          "sha256": "4480ba6a92d33d475b730126bb9608cfaa93d9b4b668b57181102cf23c380f1e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_arm_2k.jpg",
+          "runtime": "public/materials/r10/C02-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C03",
+      "id": "long_white_tiles",
+      "name": "Белая плитка",
+      "use": "Кухня и мойка",
+      "note": "Сделать затирку на тон темнее плитки. В кадре у окна оставить отражение от нержавейки.",
+      "url": "https://polyhaven.com/a/long_white_tiles",
+      "authors": "Jenelle van Heerden, Sergej Majboroda",
+      "mm": [
+        1270.0,
+        1270.0
+      ],
+      "maps": {
+        "Color": {
+          "path": "C03_long_white_tiles/long_white_tiles_Diffuse.jpg",
+          "sha256": "476ccb9f93aa78dbf3be31a4de66a7b2a180c199c6ee18381498e3159d40655a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_diff_2k.jpg",
+          "runtime": "public/materials/r10/C03-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C03_long_white_tiles/long_white_tiles_nor_gl.jpg",
+          "sha256": "df34d8a821182acff16a8c76e6149ab2d90fa23687893c2230273de2f8413d39",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C03-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C03_long_white_tiles/long_white_tiles_arm.jpg",
+          "sha256": "2e0b91fe06ea2bb4ec3611d2c725d678698f3cd55a25988701b35032e339c6e8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_arm_2k.jpg",
+          "runtime": "public/materials/r10/C03-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C04",
+      "id": "blue_plaster_weathered",
+      "name": "Вылинявшая штукатурка",
+      "use": "Подъезд квартала",
+      "note": "Использовать в нише входа, где стена намокает и сохнет. В чёрно-белом кадре проверить границу старой побелки.",
+      "url": "https://polyhaven.com/a/blue_plaster_weathered",
+      "authors": "Amal Kumar",
+      "mm": [
+        2000,
+        2000
+      ],
+      "maps": {
+        "Color": {
+          "path": "C04_blue_plaster_weathered/blue_plaster_weathered_Diffuse.jpg",
+          "sha256": "eed0bd3b1484730adb8e79ee767ba9119beeb14ea80d348e4f4ac35e0c530ed9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_diff_2k.jpg",
+          "runtime": "public/materials/r10/C04-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C04_blue_plaster_weathered/blue_plaster_weathered_nor_gl.jpg",
+          "sha256": "3865f6257ca1b74ad0a83e5e3be6a20d135003fa93abad5e7a730270a1f835cf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C04-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C04_blue_plaster_weathered/blue_plaster_weathered_arm.jpg",
+          "sha256": "e30c6823a68ad779cfd79ee78f8ded87a382fdfe1e115a5c3d4a252315e76d81",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_arm_2k.jpg",
+          "runtime": "public/materials/r10/C04-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C05",
+      "id": "asphalt_02",
+      "name": "Асфальт",
+      "use": "Двор и дорога",
+      "note": "Сохранить зерно под колёсами. Влажность менять отдельно от поверхности, чтобы снять сухую и дождливую версии.",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "authors": "Rob Tuytel",
+      "mm": [
+        3000.0,
+        3000
+      ],
+      "maps": {
+        "Color": {
+          "path": "C05_asphalt_02/asphalt_02_Diffuse.jpg",
+          "sha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_diff_2k.jpg",
+          "runtime": "public/materials/r10/C05-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C05_asphalt_02/asphalt_02_nor_gl.jpg",
+          "sha256": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C05-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C05_asphalt_02/asphalt_02_arm.jpg",
+          "sha256": "ed70e88640e4ed51cf1c3e57cb20db26983599b20b867c2526439e3a2c849fea",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_arm_2k.jpg",
+          "runtime": "public/materials/r10/C05-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C06",
+      "id": "worn_tile_floor",
+      "name": "Стёртая плитка",
+      "use": "Технические помещения",
+      "note": "Тёмные швы и сбитые углы оставить у стока. Для работающего санузла использовать очищенный вариант.",
+      "url": "https://polyhaven.com/a/worn_tile_floor",
+      "authors": "Dimitrios Savva",
+      "mm": [
+        2000,
+        2000
+      ],
+      "maps": {
+        "Color": {
+          "path": "C06_worn_tile_floor/worn_tile_floor_Diffuse.jpg",
+          "sha256": "c900a66f7307a100ec52a246bda856f37fd39ee2cda2f155aa4f7d37258326a8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_tile_floor/worn_tile_floor_diff_2k.jpg",
+          "runtime": "public/materials/r10/C06-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C06_worn_tile_floor/worn_tile_floor_nor_gl.jpg",
+          "sha256": "da86ecd63bc84ea2d371a90bae30f3914796056d93617f247aac51d79e9fa0f3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_tile_floor/worn_tile_floor_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C06-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C06_worn_tile_floor/worn_tile_floor_arm.jpg",
+          "sha256": "0f4a7cf420a992e1f93d4b7ed10589a83793bf49ff1755449a74f8e89016e428",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_tile_floor/worn_tile_floor_arm_2k.jpg",
+          "runtime": "public/materials/r10/C06-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C07",
+      "id": "dirty_concrete",
+      "name": "Бетон с потёками",
+      "use": "Опоры и нижние стены",
+      "note": "Выстроить следы воды по одной высоте на соседних опорах. Не повторять одинаковое пятно в каждом пролёте.",
+      "url": "https://polyhaven.com/a/dirty_concrete",
+      "authors": "Rob Tuytel",
+      "mm": [
+        3000,
+        3000
+      ],
+      "maps": {
+        "Color": {
+          "path": "C07_dirty_concrete/dirty_concrete_Diffuse.jpg",
+          "sha256": "774ed7fec21f4fe14d625b3d21d3fd882a766a7f63e16217f32f8513b93f78bc",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_concrete/dirty_concrete_diff_2k.jpg",
+          "runtime": "public/materials/r10/C07-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C07_dirty_concrete/dirty_concrete_nor_gl.jpg",
+          "sha256": "c41502c1d07f7644428ad6c2141cc131ff04319672bf74b7dc8d5c3fe5f60610",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_concrete/dirty_concrete_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C07-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C07_dirty_concrete/dirty_concrete_arm.jpg",
+          "sha256": "219916e7646c423485a24ed60fcc5ce8357fdc5d2a994f3f29f6bf28b67ab609",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_concrete/dirty_concrete_arm_2k.jpg",
+          "runtime": "public/materials/r10/C07-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C08",
+      "id": "metal_grate_rusty",
+      "name": "Ржавая решётка",
+      "use": "Настил и слив",
+      "note": "На дальнем плане использовать карту. Вплотную к камере показать толщину металла и настоящие просветы.",
+      "url": "https://polyhaven.com/a/metal_grate_rusty",
+      "authors": "Rob Tuytel, Dimitrios Savva",
+      "mm": [
+        500,
+        500
+      ],
+      "maps": {
+        "Color": {
+          "path": "C08_metal_grate_rusty/metal_grate_rusty_Diffuse.jpg",
+          "sha256": "7ba7b58b5e743d9bd5892551cf087c60239d0aefdf06156f08e0da15010aec60",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_grate_rusty/metal_grate_rusty_diff_2k.jpg",
+          "runtime": "public/materials/r10/C08-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C08_metal_grate_rusty/metal_grate_rusty_nor_gl.jpg",
+          "sha256": "5f9137f941c7c4c5c5b5f7a78baa6d44a70809f73f6937e9741af28c0772ee37",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_grate_rusty/metal_grate_rusty_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C08-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C08_metal_grate_rusty/metal_grate_rusty_arm.jpg",
+          "sha256": "17af141eb9ec835e0561993e7c7c8c18ad94363af95ba900f9ed96568355173c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_grate_rusty/metal_grate_rusty_arm_2k.jpg",
+          "runtime": "public/materials/r10/C08-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    },
+    {
+      "k": "C09",
+      "id": "rusty_corrugated_iron",
+      "name": "Ржавый профлист",
+      "use": "Порт и промзона",
+      "note": "Волны поставить вертикально. Ржавчину сосредоточить у торцов, где заканчивается сток воды.",
+      "url": "https://polyhaven.com/a/rusty_corrugated_iron",
+      "authors": "Charlotte Baglioni",
+      "mm": [
+        2000,
+        2000
+      ],
+      "maps": {
+        "Color": {
+          "path": "C09_rusty_corrugated_iron/rusty_corrugated_iron_Diffuse.jpg",
+          "sha256": "fe43b2ea9e4a13974e5fbbba677ae2a09b8883066dab7106e2cc090b2835b433",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_diff_2k.jpg",
+          "runtime": "public/materials/r10/C09-Color.webp"
+        },
+        "NormalGL": {
+          "path": "C09_rusty_corrugated_iron/rusty_corrugated_iron_nor_gl.jpg",
+          "sha256": "3bcffce440cf608f086ac0a00874da4927a5d5fdbd9a05bebaa768b9c5f6095c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_2k.jpg",
+          "runtime": "public/materials/r10/C09-NormalGL.webp"
+        },
+        "ARM": {
+          "path": "C09_rusty_corrugated_iron/rusty_corrugated_iron_arm.jpg",
+          "sha256": "8b2a4b024bbd9e433ce1ba0e1631dde5e6f00434d55ae5fd3df15a56894b12c2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_arm_2k.jpg",
+          "runtime": "public/materials/r10/C09-ARM.webp"
+        }
+      },
+      "px": "2048x2048"
+    }
+  ]
+}
