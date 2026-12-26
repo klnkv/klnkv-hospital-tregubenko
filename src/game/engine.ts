@@ -735,6 +735,9 @@ export function mountEngine(
         world = next;
         scene.add(world.root);
         world.attachRain(camera);
+        // A direct room link may already have entered the temporary gate scene.
+        // The real world still needs to build the selected floor.
+        interiorReady = false;
         world.setMassingVisible(true);
         syncVis();
       } catch (err) {
