@@ -706,6 +706,12 @@ export function mountEngine(
     x = bx;
     y = by;
     const room = roomAt(f, bx, by);
+    // Only redirect the catalogue centre, preserving explicit walk and camera coordinates.
+    if (room?.id === "F5-508" && bx === cx(room) && by === cy(room)) {
+      y = room.y0 + 0.65;
+      yaw = 0.06;
+      pitch = -0.08;
+    }
     // Catalogue requests point at the table. Match the phone's doorway pose.
     if (room?.type === "DINING" && bx === cx(room) && by === cy(room)) {
       y = room.y0 + 1.45;

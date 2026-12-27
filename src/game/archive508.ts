@@ -35,6 +35,8 @@ export function archiveVertices(small: boolean) {
     ENAMEL = 10,
     FLOOR = 11,
     PLASTER = 12;
+  // Last UV band is a single local atlas. No names, generated case data or translated ink.
+  const YEAR = 13, LEDGER = 14, COVER = 15, EDGES = 16;
   const bell = (v: number) => Math.exp(-v * v);
   function pixel(p: Point, tile: number, u: number, v: number, r: number, g: number, b: number) {
     if (tile === 4) {
@@ -51,6 +53,13 @@ export function archiveVertices(small: boolean) {
       r *= fill + lamp * 0.54;
       g *= fill + lamp * 0.34 + window * 0.03;
       b *= fill + lamp * 0.09 + window * 0.07;
+    }
+    if (tile >= YEAR) {
+      const cell = tile - YEAR;
+      const su = (cell % 2) * 0.5 + 0.012 + u * 0.476;
+      const sv = (cell < 2 ? 0.5 : 0) + 0.012 + v * 0.476;
+      out.push(...p, Math.min(r, 1), Math.min(g, 1), Math.min(b, 1), 16 + su, sv);
+      return;
     }
     // Keep the original scans on file fronts. Give paper edges, carton lids,
     // shelf enamel and vinyl individual UVs without cropping the A4 sign.
@@ -74,7 +83,9 @@ export function archiveVertices(small: boolean) {
     const variation = Math.abs(Math.sin(17 * a[0] + 9 * a[2] + 41 * a[1]));
     const put = (p: Point, u: number, v: number) => {
       const paperFace = tile === 0 || tile === 1 || tile === 2 || tile === 5 || tile === 6 || tile === 7;
-      const t = tone * (paperFace ? 0.96 - 0.2 * v : 0.83 + 0.17 * v);
+      // Vary fading by face and darken the narrow recess under each shelf.
+      const recessed = paperFace && Math.abs(p[0]) > 2.3;
+      const t = tone * (recessed ? (0.94 - 0.19 * v) * (0.91 + variation * 0.17) : 0.87 + 0.13 * v);
       if (tile === ENAMEL || tile === VENEER) {
         const sx = Math.min(1, span / (tile === ENAMEL ? 1.3 : 2)),
           sy = Math.min(1, height / (tile === ENAMEL ? 1.3 : 1.05));
@@ -137,7 +148,7 @@ export function archiveVertices(small: boolean) {
       g = p(1, -1, -1),
       l = p(1, 1, -1),
       m = p(-1, 1, -1);
-    const side = tile < 0 ? -1 : tile >= VENEER ? tile : tile === 2 || tile === 7 ? 2 : 3;
+    const side = tile < 0 ? -1 : tile >= VENEER ? tile : tile === 2 || tile === 7 ? EDGES : 3;
     face(a, b, c, e, rgb, tone, tile);
     face(g, f, m, l, rgb, tone * 0.72, side);
     face(f, a, e, m, rgb, tone * 0.82, side);
@@ -346,6 +357,12 @@ export function archiveVertices(small: boolean) {
             angle + (random() - 0.5) * (stand ? 0.093 : 0.044),
             0.73 + random() * 0.32,
           );
+          // The crimped tops and staggered tabs break up coincident folder silhouettes.
+          if (tile === 1 && (i + j + k) % 3 !== 0) {
+            const tabZ = z + 0.046 * (((i + k * 3) % 5) - 2);
+            box(front + side * 0.07, y + h + 0.035, tabZ, 0.134, 0.028, 0.008,
+              [0xbba678, 0x998365, 0x88866c][(j + k) % 3]);
+          }
           if (tile === 0) {
             // Projecting folded lid and occasional short, coloured index slips.
             const lipX = front - side * 0.003;
@@ -399,6 +416,11 @@ export function archiveVertices(small: boolean) {
       }
     }
     box(x, 0.15 + levels * pitch, centre, depth, 0.046, span, steel);
+    // A short shadow and an exposed steel edge at the front of each shelf.
+    const rim = x - side * (depth / 2 + 0.002);
+    for (let j = 0; j <= levels; j++) {
+      box(rim, 0.133 + j * pitch, centre, 0.007, 0.009, span, 0x252722);
+    }
     // Narrow lips catch the light. No extra texture or light pass.
     for (let j = 0; j <= levels; j++) {
       box(x - side * (depth / 2 + 0.003), 0.165 + j * pitch, centre, 0.008, 0.008, span, 0x89867a);
@@ -422,29 +444,13 @@ export function archiveVertices(small: boolean) {
   // First file year, independent from language. Numeric strokes on an index card.
   box(-2.396, 1.584, -2.6, 0.053, 0.256, 0.032, steel);
   box(-2.373, 1.487, -2.6, 0.02, 0.14, 0.3, paper);
-  const strokes = [
-    [0, 2, 1, 0],
-    [0.5, 1.5, 0, 1],
-    [0.5, 0.5, 0, 1],
-    [0, 0, 1, 0],
-    [-0.5, 0.5, 0, 1],
-    [-0.5, 1.5, 0, 1],
-    [0, 1, 1, 0],
-  ];
-  ["12", "012356", "0123456", "1256"].forEach((segments, i) => {
-    for (const index of segments) {
-      const [u, v, w, h] = strokes[Number(index)];
-      box(
-        -2.36,
-        1.446 + v * 0.041,
-        -2.6 - (i - 1.5) * 0.061 - u * 0.034,
-        0.004,
-        h * 0.041 + 0.007,
-        w * 0.034 + 0.007,
-        dark,
-      );
-    }
-  });
+  // Ink and card share a face, so the digits cannot flicker at a distance.
+  face([-2.360, 1.417, -2.45], [-2.360, 1.417, -2.75],
+       [-2.360, 1.557, -2.75], [-2.360, 1.557, -2.45], 0xffffff, 1.19, YEAR);
+  for (const side of [-1, 1]) {
+    box(-2.366, 1.487, -2.6 + side * 0.152, 0.026, 0.15, 0.009, steel);
+    box(-2.366, 1.487 + side * 0.072, -2.6, 0.026, 0.008, 0.312, steel);
+  }
   // One work station, chair and seated stand-in. No character asset or new behaviour.
   const dx = -1.28;
   box(dx, 0.765, 1.38, 2, 0.07, 1.02, wood);
@@ -505,7 +511,7 @@ export function archiveVertices(small: boolean) {
       q[1],
       [0xfff5ef, 0xddd9c0, 0xffecdf, 0xc0cdba, 0xe8e2c3, 0xf6ede2][i],
       1,
-      i === 1 || i === 4 ? 3 : 8,
+      i === 1 || i === 4 ? 3 : COVER,
     );
     if (i === 1 || i === 4) box(x - 0.04, 0.811 + h, z - 0.025, 0.136, 0.003, 0.076, 0xfffcdf, 3, a);
   }
@@ -513,19 +519,15 @@ export function archiveVertices(small: boolean) {
   for (let i = 0; i < 2; i++) {
     const cx = dx + (i === 0 ? -0.13 : 0.13);
     box(cx, 0.814, 1.583, 0.234, 0.003, 0.294, 0xe6d8b6, -1, i === 0 ? -0.046 : 0.046);
-    for (let j = 0; j < 6; j++)
-      box(
-        cx,
-        0.816,
-        1.48 + j * 0.022,
-        0.145 + 0.012 * (j % 3),
-        0.001,
-        0.002,
-        0x968c70,
-        -1,
-        i === 0 ? -0.046 : 0.046,
-      );
+    const angle = i === 0 ? -0.046 : 0.046;
+    const corner = (u: number, v: number): Point => [
+      cx + u * Math.cos(angle) + v * Math.sin(angle), 0.8165,
+      1.583 + v * Math.cos(angle) - u * Math.sin(angle),
+    ];
+    face(corner(-0.116, 0.146), corner(0.116, 0.146),
+         corner(0.116, -0.146), corner(-0.116, -0.146), 0xfffbec, 1.06, LEDGER);
   }
+  box(dx, 0.818, 1.583, 0.008, 0.007, 0.292, 0x806846);
   // Layered edges and a narrow raised lip around the desktop.
   box(dx, 0.751, 0.864, 2.008, 0.034, 0.016, 0x544134);
   for (const k of [-1, 1]) {

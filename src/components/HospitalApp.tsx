@@ -32,9 +32,14 @@ const emptySnap: GameSnapshot = {
 
 const diningRooms = allRooms().filter((room) => room.type === "DINING");
 
-function enterDining(engine: Engine, id: string | null) {
-  const room = diningRooms.find((item) => item.id === id);
+const archiveRoom = allRooms().find((room) => room.id === "F5-508");
+
+function enterRoom(engine: Engine, id: string | null) {
+  const room = id === archiveRoom?.id
+    ? archiveRoom
+    : diningRooms.find((item) => item.id === id);
   if (!room) return false;
+  if (engine.snapshot().mode !== "walk") engine.setMode("walk");
   engine.teleportTo(room.floor, cx(room), cy(room));
   return true;
 }
@@ -71,7 +76,7 @@ export function HospitalApp() {
           if (eng) setSnap(eng.snapshot());
         });
         eng.setMode("walk");
-        enterDining(eng, new URLSearchParams(window.location.search).get("room"));
+        enterRoom(eng, new URLSearchParams(window.location.search).get("room"));
         engineRef.current = eng;
         setSnap(eng.snapshot());
         setReady(true);
@@ -210,13 +215,14 @@ export function HospitalApp() {
           <div className="absolute left-0 right-0 top-0 z-10 flex flex-wrap items-center gap-1.5 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
             <select
               className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-bg/80 px-2 text-xs text-fg"
-              value={snap.floor}
-              aria-label="Этаж или столовая"
+              value={snap.roomId === archiveRoom?.id ? archiveRoom.id : snap.floor}
+              aria-label="Этаж или помещение"
               onChange={(e) => {
                 const engine = engineRef.current;
-                if (engine && !enterDining(engine, e.target.value)) engine.setFloor(e.target.value as FloorId);
+                if (engine && !enterRoom(engine, e.target.value)) engine.setFloor(e.target.value as FloorId);
               }}
             >
+              {archiveRoom && <option value={archiveRoom.id}>{archiveRoom.id} · {archiveRoom.name}</option>}
               <optgroup label="Столовые">
                 {diningRooms.map((r) => (
                   <option key={r.id} value={r.id}>{r.floor} · {r.name}</option>

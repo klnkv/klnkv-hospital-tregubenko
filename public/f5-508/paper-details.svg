@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>F5-508 · 1984</title>
+  <defs>
+    <linearGradient id="card" x2=".88" y2="1">
+      <stop stop-color="#ae8962"/><stop offset=".13" stop-color="#e6cd97"/>
+      <stop offset=".65" stop-color="#e1cb9e"/><stop offset="1" stop-color="#ac8056"/>
+    </linearGradient>
+    <linearGradient id="leaf">
+      <stop stop-color="#9c7447"/><stop offset=".1" stop-color="#e7d9b2"/>
+      <stop offset=".63" stop-color="#f3e7c8"/><stop offset=".96" stop-color="#e3ccaa"/><stop offset="1" stop-color="#977e54"/>
+    </linearGradient>
+    <pattern id="rules" width="232" height="13" patternUnits="userSpaceOnUse">
+      <path d="M0 12H232" stroke="#625748" opacity=".58"/>
+    </pattern>
+    <pattern id="stack" width="256" height="31" patternUnits="userSpaceOnUse">
+      <rect width="256" height="31" fill="#e1c798"/>
+      <path d="M0 2Q155 5 256 1M0 6L256 5M0 12Q99 10 256 13M0 20L256 18M0 25Q84 27 256 23M0 30H256" stroke="#806849" fill="none"/>
+      <path d="M0 8L256 10M0 21L256 19" stroke="#fcf2dc" stroke-width="2"/>
+      <path d="M0 16L256 15" stroke="#a58a69" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="url(#card)"/>
+  <path d="M11 30L246 27V228L12 230Z" stroke="#715d48" stroke-width="2" fill="none"/>
+  <path d="M18 50H238M18 210L238 207" stroke="#867658" stroke-width="2"/>
+  <g stroke="#29313a" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M29 102L45 75L41 182M30 184L54 183"/>
+    <path d="M71 177C102 156 114 69 89 72C62 72 57 149 93 118"/>
+    <path d="M139 122C101 91 146 45 154 89C158 117 113 127 119 164C124 203 182 164 139 122Z"/>
+    <path d="M206 69L176 144L224 141M211 100L207 182"/>
+  </g>
+  <g transform="translate(256)">
+    <rect width="256" height="256" fill="url(#leaf)"/>
+    <path d="M25 16H231V239H25ZM25 48H231M25 68H231M164 16V48M58 68V239M188 68V239" fill="none" stroke="#53584e" stroke-width="1.5"/>
+    <path d="M37 29H123M37 36H86M175 34H220M34 59H221" stroke="#726950" stroke-width="2"/>
+    <rect x="25" y="69" width="206" height="168" fill="url(#rules)"/>
+    <path d="M42 69V238" stroke="#b28067"/>
+    <g fill="#574334"><circle cx="13" cy="66" r="4"/><circle cx="13" cy="194" r="4"/></g>
+    <path d="M223 251L250 222V251" fill="#beab82"/>
+  </g>
+  <g transform="translate(0 256)">
+    <rect width="256" height="256" fill="url(#card)"/>
+    <path d="M0 0H27L26 256H0" fill="#867251"/>
+    <path d="M32 0L33 256M38 0V256" stroke="#68583f" fill="none"/>
+    <path d="M51 29L230 31V161L50 158Z" fill="#8a7658"/>
+    <path d="M49 27L230 29L227 157L48 155Z" fill="url(#leaf)"/>
+    <path d="M63 48H215V137H63ZM82 74H186M73 101H203M73 118H142M156 118H202" stroke="#70614b" fill="none" stroke-width="2"/>
+    <circle cx="17" cy="66" r="6" fill="#3f3221"/><circle cx="17" cy="196" r="6" fill="#3f3221"/>
+    <path d="M17 66Q12 134 17 196M10 176L24 191M23 177L11 192" stroke="#ecdeb7" stroke-width="4" fill="none"/>
+    <path d="M55 217H148M168 217H225" stroke="#79644d" stroke-width="2"/>
+  </g>
+  <rect x="256" y="256" width="256" height="256" fill="url(#stack)"/>
+</svg>
