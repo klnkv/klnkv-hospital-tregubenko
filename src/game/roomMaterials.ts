@@ -1,4 +1,5 @@
 import * as T from "three";
+import { cabinetFinish, ceramicFinish, detailFunctions, furnitureUV, tableFinish, woodEdge } from "./diningDetails";
 import { FLOOR_Z, publicUrl } from "./constants";
 
 export const materialURL = (code: string, channel = "Color") =>
@@ -51,10 +52,19 @@ export function roomMaterials(look: RoomLook, mobile: boolean) {
   const textures = new Map<string, T.Texture>();
   let active = true;
   function get(slot: string) {
-    const spec = palettes[look][slot];
-    if (!spec) return;
     const hit = materials.get(slot);
     if (hit) return hit;
+    if (look !== "ward" && (slot === "plate" || slot === "porcelain")) {
+      const color = look === "personnel" ? 0xc2cfca : 0xf4ead8;
+      const dish = mobile ? new T.MeshLambertMaterial({ color })
+        : new T.MeshStandardMaterial({ color, roughness: look === "personnel" ? .48 : .25 });
+      if (slot === "plate") diningFinish(dish, look, slot);
+      dish.name = look + "/" + slot;
+      materials.set(slot, dish);
+      return dish;
+    }
+    const spec = palettes[look][slot];
+    if (!spec) return;
     const [code, u, v, tint, roughness, metalness = .01] = spec;
     const map = (channel: string) => {
       const url = materialURL(code, channel);
@@ -142,22 +152,14 @@ function diningFinish(m: T.MeshLambertMaterial | T.MeshStandardMaterial, look: R
   } else if (slot === "panel" || slot === "walnut" || slot === "wall") {
     // Model the falloff from the existing wall lights on long vertical surfaces.
     shade = `
-
       float h = vRoomHeight;
-      float edge = min(vRoomUv.x, min(1.-vRoomUv.x,min(vRoomUv.y,1.-vRoomUv.y)));
+      float edgeUV = min(vRoomUv.x, min(1.-vRoomUv.x,min(vRoomUv.y,1.-vRoomUv.y)));
       float pool = exp(-2.2*pow(abs(abs(vRoomXZ.x)-4.8),2.)-.88*pow(abs(h-2.),2.));
-      diffuseColor.rgb *= (.62+.38*smoothstep(.0,.5,h))*(.65+.35*smoothstep(.0,.05,edge));
+      diffuseColor.rgb *= (.62+.38*smoothstep(.0,.5,h))*(.65+.35*smoothstep(.0,.05,edgeUV));
       diffuseColor.rgb *= 1.+pool*${staff ? "1.8" : "4.8"};
-      ${slot === "panel" ? `
-        float frame = smoothstep(.02,.045,edge) * (1.-smoothstep(.062,.071,edge));
-        float inset = smoothstep(.072,.11,edge);
-        float glaze = smoothstep(.78,.88, h);
-        diffuseColor.rgb *= (.42+.35*inset+.64*frame);
-        diffuseColor.rgb += (1.-smoothstep(.002,.012,abs(edge-.063)))*vec3(.26,.17,.08);
-        float reflectLight = exp(-40.*pow(abs(vRoomUv.x-.33*vRoomUv.y-.22),2.));
-        diffuseColor.rgb += glaze * inset * vec3(.075,.105,.12)*(.42+reflectLight*.83);
-      ` : slot === "walnut" ? `
+      ${slot === "panel" ? cabinetFinish(staff) : slot === "walnut" ? `
         diffuseColor.rgb *= (.83+.32*smoothstep(.05,.46,h));
+        ${woodEdge(staff)}
       ` : `
         diffuseColor.rgb *= .76+.24*smoothstep(.0,.50,3.2-h);
       `}
@@ -170,13 +172,9 @@ function diningFinish(m: T.MeshLambertMaterial | T.MeshStandardMaterial, look: R
       diffuseColor.rgb *= 1.0-.64*exp(-dot(vRoomXZ-vec2(-.18,.22),vRoomXZ-vec2(-.18,.22))*2.);
     `;
   } else if (slot === "cloth") {
-    shade = `
-      vec2 q = vRoomLocal.xz + vec2(0.,.26);
-      q.x -= .92*clamp(floor(q.x/.92+.5),-1.,1.);
-      float tableAO = smoothstep(.14,.22,length(q));
-      diffuseColor.rgb *= .40+.60*tableAO;
-      diffuseColor.rgb *= 1.0 + .032*cos(86.*vRoomLocal.x + 2.*sin(7.*vRoomLocal.z));
-    `;
+    shade = tableFinish(staff);
+  } else if (slot === "plate") {
+    shade = ceramicFinish(staff);
   } else if (slot === "silver" && m instanceof T.MeshLambertMaterial) {
     // The mobile Lambert model lacks the environment response of the desktop metal.
     shade = `
@@ -189,7 +187,11 @@ function diningFinish(m: T.MeshLambertMaterial | T.MeshStandardMaterial, look: R
     shade = `
       float u = vRoomLocal.z;
       float fold = .5+.5*cos(29.*u+sin(7.*u)*.48);
-      diffuseColor.rgb *= .32+fold*.9;
+      float back = step(.25,vRoomSpan.y) * (1.-step(.1,vRoomSpan.z));
+      vec2 seam = vec2(vRoomSpan.x,.5*vRoomSpan.y) - abs(vRoomLocal.xy);
+      float welt = fineLine(min(seam.x,seam.y)-.023,.003);
+      diffuseColor.rgb *= mix(.32+fold*.9, .88+.15*fold,back);
+      diffuseColor.rgb += back*welt*${staff ? "vec3(.045,.05,.04)" : "vec3(.22,.096,.046)"};
     `;
   } else return;
   const previous = m.onBeforeCompile;
@@ -199,6 +201,7 @@ function diningFinish(m: T.MeshLambertMaterial | T.MeshStandardMaterial, look: R
     previous.call(m, shader, renderer);
     const vars = `varying vec3 vRoomLocal;
       varying vec2 vRoomUv;
+      varying vec3 vRoomSpan;
       varying vec2 vRoomXZ;
       varying float vRoomHeight;
     `;
@@ -206,12 +209,14 @@ function diningFinish(m: T.MeshLambertMaterial | T.MeshStandardMaterial, look: R
       #include <begin_vertex>
       vRoomLocal = mat3(instanceMatrix)*position;
       vRoomUv = uv;
+      vRoomSpan = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+      ${furnitureUV(slot, staff)}
       vec3 roomPos = (instanceMatrix*vec4(position,1.)).xyz;
       // Both WW2 slots share the same west-wing horizontal centre.
       vRoomXZ = roomPos.xz - vec2(-55.,-11.1);
       vRoomHeight = roomPos.y - ${FLOOR_Z[staff ? "F5" : "F1"].toFixed(2)};
     `);
-    shader.fragmentShader = vars + shader.fragmentShader.replace("#include <color_fragment>", `
+    shader.fragmentShader = vars + detailFunctions + shader.fragmentShader.replace("#include <color_fragment>", `
       #include <color_fragment>
       { ${shade} }
     `);

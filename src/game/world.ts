@@ -786,6 +786,7 @@ export function createWorld(): WorldHandle {
       walnut: trim("walnut", B.walnut), cylWalnut: trim("walnut", B.cylWalnut),
       velvet: trim("velvet", B.velvet), cylVelvet: trim("velvet", B.cylVelvet),
       wall: trim("wall", B.cloth), cloth: trim("cloth", B.cloth),
+      cylChina: trim("plate", B.cylChina), china: trim("porcelain", B.china),
       stone: trim("stone", B.walnut), napkin: trim("napkin", B.napkin),
       silver: trim("silver", B.silver), cylSilver: trim("silver", B.cylSilver),
       sphereSilver: trim("silver", B.sphereSilver),
