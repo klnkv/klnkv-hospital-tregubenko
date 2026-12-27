@@ -75,6 +75,7 @@ export const CATALOG: Record<Exclude<FloorId, "R">, Record<string, RoomMeta>> = 
     C4: T("Вентиляционная"),
   },
   F1: {
+    MEMORY: O("Комната памяти"),
     NW0: O("Кабинет врача"),
     NW1: O("Кабинет приёма"),
     NW2: R("Процедурная"),
@@ -482,6 +483,7 @@ function slotOf(id: string): string {
 /** Door plate number. Second line of the plate stays empty for any language. */
 export function doorNumber(id: string, name: string, floor: FloorId, slot?: string): string {
   const key = slot ?? slotOf(id);
+  if (id === "F1-MEMORY") return "MEM";
   if (CORE_MARK[key]) return CORE_MARK[key]!;
   const mapped = SLOT_ID[key]?.[floor];
   if (mapped && /^\d+$/.test(mapped)) return mapped;

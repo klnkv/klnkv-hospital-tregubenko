@@ -18,8 +18,10 @@ import {
 } from "./layout";
 import { CATALOG, doorNumber } from "./catalog";
 import { SHOTS } from "./shots";
+import { buildMemory } from "./memory";
 import * as tex from "./textures";
 import type { DayPhase, Precip, SeasonId, WeatherId } from "./atmosphere";
+import {climate, groundLight, type Lighting} from "./climate";
 import { foliage, snowCover } from "./atmosphere";
 import type { FloorId, RoomDef, RoomType } from "./types";
 import { roomKit, wallTone, type RoomKit, type WallTone } from "./kits";
@@ -145,7 +147,7 @@ export type WorldHandle = {
   setVehicles: (mode: "all" | "none" | "car" | "taxi") => void;
   attachRain: (cam: THREE.Camera) => void;
   setPrecip: (kind: Precip, lens?: boolean) => void;
-  setClimate: (season: SeasonId, weather: WeatherId, phase: DayPhase) => void;
+  setClimate: (season: SeasonId, weather: WeatherId, phase: DayPhase, style?: Lighting) => void;
   tick: (dt: number, cam: THREE.Vector3) => void;
   dispose: () => void;
 };
@@ -349,6 +351,7 @@ export function createWorld(): WorldHandle {
   for (let z = 50; z <= 84; z += 4.2) {
     mesh(box, trackM(mat("#c8c2b4", { rough: 0.55 })), 0, 0.03, z, 0.14, 0.01, 1.6, site);
   }
+  const streetSource = trackM(mat("#12110f", {emissive:"#ffda9a",em:1}));
   const puddles: Array<[number, number, number, number]> = [
     [-2.6, 81.2, 4.2, 1.9],
     [1.6, 74.4, 3.4, 1.5],
@@ -440,7 +443,7 @@ export function createWorld(): WorldHandle {
     [0, 46],
   ] as const) {
     mesh(cyl, darkMetal, lx, 3.4, lz, 0.09, 6.8, 0.09, site);
-    mesh(box, emissiveWarm, lx, 6.7, lz, 0.5, 0.14, 0.5, site);
+    mesh(box, streetSource, lx, 6.7, lz, 0.5, 0.14, 0.5, site);
     mesh(box, darkMetal, lx, 6.55, lz, 0.7, 0.05, 0.22, site);
   }
 
@@ -496,6 +499,9 @@ export function createWorld(): WorldHandle {
   block(40.5, 0, 15.0, 50.0, plasterNew);
   block(-55.0, -4, 14.0, 24.0, plasterOld);
   block(55.0, -4, 14.0, 24.0, plasterNew);
+  // Single-storey end of the north passage on F1.
+  block(52.86, -20.56, 9.72, 9.12, plasterNew, 1.68, 3.36);
+  block(52.86, -20.56, 9.72, 9.12, concreteM, 3.48, 0.24);
   block(0, 40.2, 16.0, 8.4, plasterOld, 4.2, 11.2);
   block(0, 0, 36.4, 28.4, concreteM, y0 + 1.58, 3.16);
   const roofY = yR + 0.2;
@@ -558,6 +564,7 @@ export function createWorld(): WorldHandle {
   const trunkM = trackM(mat("#2a2218", { rough: 0.92 }));
   const bloomM = trackM(mat("#8a4a5a", { rough: 0.7 }));
   const bloomY = trackM(mat("#c4a24a", { rough: 0.7 }));
+  const lightRoad=groundLight(asphaltM,puddleM,snowM);
   function addTree(x: number, z: number, h = 3.4, r = 1.8) {
     mesh(cyl, trunkM, x, h * 0.35, z, 0.16 + r * 0.04, h * 0.7, 0.16 + r * 0.04, root);
     if (coarsePhone) {
@@ -603,8 +610,26 @@ export function createWorld(): WorldHandle {
 
   const winGeo = trackG(new THREE.BoxGeometry(1.5, 2.1, 0.08));
   const winCap = coarsePhone ? 280 : 900;
-  const lit = new THREE.InstancedMesh(winGeo, glassNight, winCap);
-  const dark = new THREE.InstancedMesh(winGeo, glassDark, winCap);
+  // Only the existing facade instances receive muntins, no change to doors.
+  const pane = trackM(glassNight.clone());
+  const shadePane = trackM(glassDark.clone());
+  for (const m of [pane,shadePane]) {
+    m.customProgramCacheKey=()=>"lr-panes";
+    m.onBeforeCompile=s=>{
+      s.vertexShader='varying vec2 paneUV; varying float variance;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        paneUV=uv; variance=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.3,4.3,9.2)))*473.31);
+      `);
+      s.fragmentShader='varying vec2 paneUV; varying float variance;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 frame=min(paneUV,1.-paneUV);
+        float glass=smoothstep(.02,.065,min(frame.x,frame.y))*smoothstep(.006,.036,abs(paneUV.x-.5))*smoothstep(.01,.032,abs(paneUV.y-.72));
+        outgoingLight=mix(vec3(.01,.014,.018),outgoingLight*(.28+.76*variance)*(.69+.35*paneUV.y),glass);
+        #include <opaque_fragment>
+      `);
+    };
+  }
+  const lit = new THREE.InstancedMesh(winGeo, pane, winCap);
+  const dark = new THREE.InstancedMesh(winGeo, shadePane, winCap);
   let li = 0;
   let di = 0;
   const floors = coarsePhone ? [3.6, 10.8, 18.0] : [0, 3.6, 7.2, 10.8, 14.4, 18.0];
@@ -627,8 +652,8 @@ export function createWorld(): WorldHandle {
     const wy = fz + 1.45;
     for (let x = -44; x <= 44; x += winX) {
       if (Math.abs(x) < 8 && fz < 3.6) continue;
-      addWin(x, wy, 36.08, 0);
-      if (Math.abs(x) > 10) addWin(x, wy, -36.08, Math.PI);
+      addWin(x, wy, 36.26, 0);
+      if (Math.abs(x) > 10) addWin(x, wy, -36.26, Math.PI);
     }
     for (let z = -22; z <= 22; z += winZ) {
       addWin(-48.08, wy, z, Math.PI / 2);
@@ -759,6 +784,9 @@ export function createWorld(): WorldHandle {
     const trim = (slot: string, source: Instancer) => finish(scope, slot, source);
     return {
       ...B,
+      plaster: trim("plaster", B.plaster),
+      panel: trim("panel", B.dark),
+      rug: staff ? B.rug : trim("rug", B.rug),
       walnut: trim("walnut", B.walnut), cylWalnut: trim("walnut", B.cylWalnut),
       velvet: trim("velvet", B.velvet), cylVelvet: trim("velvet", B.cylVelvet),
       wall: trim("wall", B.cloth), cloth: trim("cloth", B.cloth),
@@ -972,7 +1000,9 @@ export function createWorld(): WorldHandle {
     const side = gap / 2 + 0.28;
     const hy = y + 1.62;
     if (edge === "N") {
-      plate.position.set(wallX - side, hy, wallZ - 0.05);
+      const memoryDoor = r.id === "F1-MEMORY";
+      plate.position.set(wallX - side, hy, wallZ - (memoryDoor ? 0.135 : 0.05));
+      if (memoryDoor) plate.rotation.y = Math.PI;
       plate.scale.set(pw, ph, pt);
     } else if (edge === "S") {
       plate.position.set(wallX + side, hy, wallZ + 0.05);
@@ -1151,6 +1181,8 @@ export function createWorld(): WorldHandle {
   const storyDressing=new THREE.Group();
   interior.add(storyDressing);
   const clearStory=()=>[...storyDressing.children].forEach(disposeSet);
+  let memory: ReturnType<typeof buildMemory> | undefined;
+  let memoryRoom: RoomDef | undefined;
   let archive: ReturnType<typeof buildArchive508> | undefined;
   function furnish(r: RoomDef, y: number) {
     const mx = cx(r);
@@ -1199,7 +1231,8 @@ export function createWorld(): WorldHandle {
       });
       return;
     }
-    if(r.id===places.archive.id){
+    if (r.id === "F1-MEMORY") { memoryRoom = r; return; }
+    if (r.id === "F5-508") {
       if (!archive) {
         archive = buildArchive508(coarsePhone);
         interior.add(archive.group);
@@ -1328,6 +1361,14 @@ export function createWorld(): WorldHandle {
     B.cylWalnut.add(px, y + 1.14, pz - 0.18, 0.2, 0.03, 0.03);
   }
 
+  let dramatic=false, staffRoom=false;
+  function interiorLight(){
+    diningLight.intensity = staffRoom ? (dramatic ? 6.55 : 8.35) : (dramatic ? 5.35 : 5.9);
+    diningFill.intensity = staffRoom ? (dramatic ? 2.4 : 7.25) : (dramatic ? 1.55 : 5.3);
+    diningLight.color.setHex(staffRoom ? (dramatic?0xb4d3e5:0xe2f3fa) : (dramatic?0xffbb76:0xffd29b));
+    diningFill.color.setHex(staffRoom ? 0xc6e6e2 : (dramatic?0x839eba:0xffe3c0));
+  }
+
   function furnishDining(add: AddFn, w: number, d: number, y: number, mx: number, mz: number, staff: boolean) {
     const B = diningBatches(staff);
     const nWall = -d / 2 + 0.18;
@@ -1448,10 +1489,10 @@ export function createWorld(): WorldHandle {
     add(B.walnut, -3.4, 1.08, nWall + 0.28, 0.06, 1.12, 0.5);
     add(B.walnut, 3.4, 1.08, nWall + 0.28, 0.06, 1.12, 0.5);
     for (const dx of [-4.5, -3.1, -1.7, -0.3, 1.1, 2.5, 3.9]) {
-      add(B.dark, dx, 0.52, nWall + 0.56, 1.05, 0.82, 0.02);
+      add(B.panel, dx, 0.52, nWall + 0.56, 1.05, 0.82, 0.02);
     }
     for (const dx of [-4.0, -2.2, -0.4, 1.4, 3.2]) {
-      add(B.dark, dx, 1.75, nWall + 0.34, 1.35, 0.9, 0.015);
+      add(B.panel, dx, 1.75, nWall + 0.34, 1.35, 0.9, 0.015);
     }
     B.cylSilver.add(mx, y + 1.48, mz + nWall + 0.32, 0.16, 0.42, 0.16);
     B.cylSilver.add(mx, y + 1.72, mz + nWall + 0.32, 0.12, 0.1, 0.12);
@@ -1501,13 +1542,16 @@ export function createWorld(): WorldHandle {
     B.sphereBrass.add(mx, y + 2.2, mz + nWall + 0.1, 0.38, 0.5, 0.025);
 
     diningLight.visible = true;
-    diningLight.position.set(mx, y + 2.7, mz + 0.28);
+    staffRoom=staff;
+    interiorLight();
+    diningLight.position.set(mx - 0.18, y + 2.66, mz + 0.22);
     diningFill.visible = true;
-    diningFill.position.set(mx - 2.2, y + 1.6, mz + 2.4);
+
+    diningFill.position.set(mx - 3.75, y + 2.48, mz - 1.12);
 
     // Share the set. The breakfast cast and the elite plaque belong to F1 only.
-    diningLight.color.setHex(staff ? 0xdceaff : 0xffe2b8);
-    diningFill.color.setHex(staff ? 0xeaf2ff : 0xf3d7a0);
+
+
     if (staff) return;
 
     diningPlaque.visible = true;
@@ -1596,7 +1640,7 @@ export function createWorld(): WorldHandle {
   }
 
   function placeOuterWindow(r: RoomDef, y: number) {
-    if (r.type === "DINING") return;
+    if (r.type === "DINING" || r.id === "F1-MEMORY") return;
     const wy = y + 1.45;
     if (r.y1 > 33) {
       B.glassLit.add(cx(r), wy, -(r.y1) + 0.12, 1, 1, 1);
@@ -1641,6 +1685,9 @@ export function createWorld(): WorldHandle {
   }
 
   function buildFloor(floor: FloorId) {
+    memory?.dispose();
+    memory = undefined;
+    memoryRoom = undefined;
     releaseFinishes();
     if (archive) {
       archive.group.visible = false;
@@ -1688,6 +1735,21 @@ export function createWorld(): WorldHandle {
       if (c.y1 < -36) continue;
       const mx = cx(c);
       const mz = -cy(c);
+      if (c.id === "F1-MX") {
+        B.plasterNew.add(mx, y + h/2, -c.y1, rw(c), h, th);
+        B.plasterNew.add(c.x1, y + h/2, mz, th, h, rd(c));
+        B.plasterNew.add(50.1, y + h/2, -c.y0, 5.4, h, th);
+        // Closed archive door only. No new archive ID or town passage.
+        B.wood.add(50.2, y + 1.12, -c.y0 - .15, 1.08, 2.16, .05);
+        B.metal.add(49.8, y + 1.06, -c.y0 - .20, .14, .045, .06);
+        const sign = new THREE.Mesh(box, new THREE.MeshBasicMaterial({
+          map: tex.makeDoorPlate("АРХ", "Архив"),
+        }));
+        sign.position.set(50.2, y + 1.62, -c.y0 - .19);
+        sign.scale.set(.38, .26, .02);
+        sign.rotation.y = Math.PI;
+        doorSigns.add(sign);
+      }
       const slab = floor === "B1" ? B.floorCon : B.floorCor;
       slab.add(mx, y + 0.02, mz, rw(c), 0.04, rd(c));
       B.ceil.add(mx, y + h - 0.02, mz, rw(c), 0.04, rd(c));
@@ -1799,7 +1861,7 @@ export function createWorld(): WorldHandle {
             wallPair(isNew, ed.x + (gap / 2 + half / 2), ed.z, half, th, y, lowerH, upperH, tone);
             const hi = upperWall(isNew, tone);
             hi.add(ed.x, y + 2.2 + (h - 2.2) / 2, ed.z, gap, h - 2.2, th);
-            B.wood.add(ed.x + 0.45, y + 1.1, ed.z, 0.9, 2.2, 0.05);
+            if (r.id !== "F1-MEMORY") B.wood.add(ed.x + 0.45, y + 1.1, ed.z, 0.9, 2.2, 0.05);
             hangDoorPlate(r, ed.e, ed.x, ed.z, y, gap);
           } else {
             wallPair(isNew, ed.x, ed.z - (gap / 2 + half / 2), th, half, y, lowerH, upperH, tone);
@@ -1936,18 +1998,18 @@ export function createWorld(): WorldHandle {
   }
 
   function seedDrop(i: number, cxn: number, camY: number, cz: number, anywhere: boolean) {
-    const r = (anywhere ? 0.12 + Math.random() * 0.88 : Math.random()) * 42;
+    const r = (anywhere ? 0.12 + Math.random() * 0.88 : Math.random()) * (coarse?11:42);
     const a = Math.random() * Math.PI * 2;
     sx[i] = cxn + Math.cos(a) * r;
     sz[i] = cz + Math.sin(a) * r;
-    const top = Math.max(20, camY + 14);
-    sy[i] = anywhere ? Math.random() * top : top;
+    const top = coarse ? camY + 5.5 : Math.max(20, camY + 14);
+    sy[i] = anywhere ? Math.max(.1, top - Math.random() * (coarse?9:top)) : top;
     const size = Math.pow(Math.random(), 1.35);
     ssize[i] = size;
-    const vt = terminalOf(size);
+    const vt = terminalOf(size)*(precip==="snow"?.095:1);
     svy[i] = -(0.72 + Math.random() * 0.28) * vt;
-    svx[i] = windX * (0.7 + Math.random() * 0.5) + (Math.random() - 0.5) * 1.2;
-    svz[i] = windZ * (0.7 + Math.random() * 0.5) + (Math.random() - 0.5) * 1.2;
+    svx[i] = (precip==="snow"?.25:windX) * (0.7 + Math.random() * 0.5) + (Math.random() - 0.5) * 1.2;
+    svz[i] = (precip==="snow"?.4:windZ) * (0.7 + Math.random() * 0.5) + (Math.random() - 0.5) * 1.2;
   }
 
   function writeStreak(i: number) {
@@ -1961,8 +2023,8 @@ export function createWorld(): WorldHandle {
     _rainTmp.position.set(sx[i]!, sy[i]!, sz[i]!);
     _rainTmp.quaternion.setFromUnitVectors(_rainUp, _rainDir);
     const snow = precip === "snow";
-    const len = snow ? 0.07 + ssize[i]! * 0.04 : 0.22 + spd * 0.042;
-    const th = snow ? 1.8 + ssize[i]! * 2.4 : 0.7 + ssize[i]! * 1.55;
+    const len = snow ? .022 + ssize[i]!*.025 : .08 + spd*.015;
+    const th = snow ? 1.2 + ssize[i]! * 2.1 : .34+ssize[i]!*.52;
     if (snow) _rainTmp.quaternion.identity();
     _rainTmp.scale.set(th, len, th);
     _rainTmp.updateMatrix();
@@ -2033,10 +2095,11 @@ export function createWorld(): WorldHandle {
     m.renderOrder = 10;
     sheetGroup.add(m);
   }
-  makeSheet(sheetA, 3.8, 2.6, 1.25, 0.1);
-  makeSheet(sheetB, 8.4, 5.4, 2.7, 0.055);
+  makeSheet(sheetA, 3.8, 2.6, 1.25, 0.036);
+  makeSheet(sheetB, 8.4, 5.4, 2.7, 0.018);
   sheetGroup.visible = false;
 
+  let resetDrops=true;
   let rainOn = true;
   const rainRoot = [streaks, splashes, bounces] as const;
 
@@ -2068,13 +2131,41 @@ export function createWorld(): WorldHandle {
       cam.add(sheetGroup);
     },
     setPrecip: (kind, lens = kind === "rain") => {
+      if (precip !== kind) {
+        resetDrops=true;spLife.fill(0);bLife.fill(0);
+        for(let i=0;i<SPLASHES;i++) hideInstance(splashes,i);
+        for(let i=0;i<BOUNCE;i++) hideInstance(bounces,i);
+        splashes.instanceMatrix.needsUpdate=bounces.instanceMatrix.needsUpdate=true;
+      }
       precip = kind;
       rainOn = kind !== "none";
       rainRoot[0].visible = rainOn;
       applyPrecipLook();
       sheetGroup.visible = rainOn && kind === "rain" && !!lens;
     },
-    setClimate: (season, weather, phase) => {
+    setClimate: (season, weather, phase, style="natural") => {
+      const l=climate(phase,weather,season,style);
+      dramatic=l.noir;
+      memory?.setLook(dramatic);
+      interiorLight();
+      const wet=weather==="rain";
+      lightRoad(l,wet);
+      puddleM.visible=wet;
+      puddleM.opacity=wet?.7:0;
+      asphaltM.color.setHex(wet?0x777b80:0xa5a7aa);
+      if(asphaltM instanceof THREE.MeshPhysicalMaterial){
+        asphaltM.roughness=wet?.31:.92;
+        asphaltM.clearcoat=wet?.62:.02;
+        asphaltM.envMapIntensity=wet?.97:.25;
+      }
+      streetSource.emissiveIntensity=l.lamps*1.65;
+      pane.emissiveIntensity=l.windows*(l.noir?.75:1);
+      pane.color.setHex(l.windowColor);
+      shadePane.color.setHex(l.sky);
+      shadePane.emissive.setHex(l.sky);
+      shadePane.emissiveIntensity=.13;
+      signM.emissive.setHex(0xffeddd);
+      signM.emissiveIntensity=l.lamps*.042;
       const leaf = foliage(season);
       canopyM.color.set(leaf.canopy);
       bloomM.color.set(leaf.bloom);
@@ -2083,11 +2174,22 @@ export function createWorld(): WorldHandle {
       const cover = snowCover(season, weather);
       snowM.opacity = cover;
       for (const pad of snowPads) pad.visible = cover > 0.04;
-      const nightish = phase === "night" || phase === "dusk";
-      glassNight.emissiveIntensity = nightish ? 0.7 : phase === "sunset" ? 0.42 : phase === "dawn" ? 0.18 : 0.02;
-      glassNight.color.set(nightish ? 0x1a1810 : phase === "sunset" ? 0x4a3020 : 0x8aa4b8);
+      glassNight.emissiveIntensity=l.windows;
+      glassNight.color.setHex(l.windowColor);
     },
     tick: (dt: number, cam: THREE.Vector3) => {
+      if (memoryRoom) {
+        const r = memoryRoom;
+        const near = interior.visible && Math.abs(cam.x - cx(r)) < 9 && Math.abs(cam.z + cy(r)) < 9;
+        if (near && !memory) {
+          memory = buildMemory(rw(r), rd(r), CLEAR_H.F1, coarsePhone);
+          memory.group.position.set(cx(r), FLOOR_Z.F1, -cy(r));
+          memory.group.rotation.y = Math.PI;
+          memory.setLook(dramatic);
+          interior.add(memory.group);
+        }
+        if (memory) memory.group.visible = near;
+      }
       wetT += dt;
       wetFloorM.opacity = 0.28 + Math.sin(wetT * 1.7) * 0.12;
       if (!rainOn) return;
@@ -2109,6 +2211,7 @@ export function createWorld(): WorldHandle {
       const camY = cam.y;
       const cz = cam.z;
       for (let i = 0; i < STREAKS; i++) {
+        if(resetDrops) seedDrop(i,cxn,camY,cz,true);
         const size = ssize[i]!;
         const tau = 0.18 + size * 0.28;
         const turbX = Math.sin(rainT * 2.7 + i * 0.031) * (1.1 - size * 0.5);
@@ -2138,11 +2241,12 @@ export function createWorld(): WorldHandle {
             }
           }
           seedDrop(i, cxn, camY, cz, false);
-        } else if (Math.abs(sx[i]! - cxn) > 48 || Math.abs(sz[i]! - cz) > 48) {
+        } else if (Math.abs(sx[i]! - cxn) > (coarse?13:48) || Math.abs(sz[i]! - cz) > (coarse?13:48)) {
           seedDrop(i, cxn, camY, cz, true);
         }
         writeStreak(i);
       }
+      resetDrops=false;
       streaks.instanceMatrix.needsUpdate = true;
 
       for (let i = 0; i < BOUNCE; i++) {
@@ -2180,10 +2284,12 @@ export function createWorld(): WorldHandle {
     },
     dispose: () => {
       releaseFinishes();
+      memory?.dispose();
       archive?.dispose();
       generation++;
       disposeSet(ramp);
       clearStory();
+      sheetB.dispose();
       sheetGroup.removeFromParent();
       root.removeFromParent();
       for (const g of geos) g.dispose();

@@ -158,7 +158,7 @@ export function TownDrawnMap({ layers = TOWN_LAYER_VIS }: { layers?: Record<Town
           <rect x={684.1 - 7.2} y={416.5 - 5.4} width={14.4} height={10.8} fill="#9aaa90" stroke="#e6e2d6" strokeWidth="0.7" />
           <rect x={684.1 - 2.7} y={416.5 - 2.1} width={5.4} height={4.2} fill="#141613" />
           <rect x={684.1 - 9} y={416.5 - 7} width={18} height={16} fill="none" stroke="#9aaa90" strokeWidth="0.6" strokeDasharray="2 1.6" />
-          {TOWN.flatMap((l) => {
+          {TOWN.filter(l => !l.hidden || (layers.hidden.on && layers.hidden.opacity > 0)).flatMap((l) => {
             const pts = [{ x: l.x, y: l.y, primary: true }, ...(l.sites ?? []).map((s) => ({ ...s, primary: false }))];
             return pts.map((pt, i) => (
               <SiteMark key={`${l.id}-${i}`} loc={l} x={pt.x * TOWN_MAP_W} y={pt.y * TOWN_MAP_H} primary={pt.primary} />

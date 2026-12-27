@@ -113,6 +113,7 @@ function addWings(floor: Exclude<FloorId, "R">, out: RoomDef[]) {
   }
   push(out, room(floor, "WW2", -61.4, -48.6, 6.0, 16.2));
   push(out, room(floor, "WW1", -61.4, -48.6, -6.2, 3.0));
+  if (floor === "F1") push(out, room(floor, "MEMORY", 52.8, 57.6, 16.4, 22));
   push(out, room(floor, "EW2", 48.6, 61.4, 6.0, 16.2));
   push(out, room(floor, "EW1", 48.6, 61.4, -6.2, 3.0));
   push(out, room(floor, "STC", -6.2, -1.8, -44.4, -36.2));
@@ -155,6 +156,7 @@ function corridorsFor(floor: FloorId): CorridorDef[] {
       y1: 14,
     });
     ring.push(
+      { id: "F1-MX", floor, name: "Проход к комнате памяти", x0: 47.3, x1: 57.6, y0: 22, y1: 25 },
       { id: "F1-GATE", floor, name: "Ворота", x0: -14, x1: 14, y0: -88, y1: -74 },
       { id: "F1-KPP", floor, name: "КПП", x0: -18, x1: -6, y0: -82, y1: -74 },
       { id: "F1-DRIVE", floor, name: "Аллея", x0: -7.2, x1: 7.2, y0: -78, y1: -45 },
@@ -323,8 +325,18 @@ function colliders(floor: FloorId) {
       for (const e of ["N", "S", "E", "W"] as const) {
         wallOnEdge(walls, r, e, e === d ? (e === "N" || e === "S" ? mx : my) : null);
       }
+      if (r.id === "F1-MEMORY") {
+        pushSeg(walls, cx(r)-1.33, cx(r)+1.33, r.y0+.2, r.y0+1.1);
+        pushSeg(walls, cx(r)-.2, cx(r)+.56, r.y0+1.35, r.y0+2.07);
+      }
       ports.push(portalOf(r, d));
     }
+  }
+  if (floor === "F1") {
+    // End wall, north wall and closed section next to the memory room.
+    pushSeg(walls, 57.48, 57.72, 22, 25);
+    pushSeg(walls, 47.4, 57.6, 24.88, 25.12);
+    pushSeg(walls, 47.4, 52.8, 21.88, 22.12);
   }
   _walls.set(floor, walls);
   _ports.set(floor, ports);

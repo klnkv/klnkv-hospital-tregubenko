@@ -28,11 +28,12 @@ import { createWorld, type WorldHandle } from "./world";
 import { nightEnv } from "./textures";
 import {
   precipOf,
-  skyLook,
   type DayPhase,
   type SeasonId,
   type WeatherId,
 } from "./atmosphere";
+
+import { climate, skyDome, type Lighting } from "./climate";
 
 export type Engine = {
   snapshot: () => GameSnapshot;
@@ -48,6 +49,8 @@ export type Engine = {
   resize: () => void;
   dispose: () => void;
 };
+
+export type SceneEngine = Engine & { setLighting: (value: Lighting) => void };
 
 type Keys = Set<string>;
 
@@ -129,7 +132,7 @@ function gateStub(): WorldHandle {
 export function mountEngine(
   canvas: HTMLCanvasElement,
   onChange: () => void,
-): Engine {
+): SceneEngine {
   const phone =
     window.matchMedia("(max-width: 820px)").matches || window.matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({
@@ -199,7 +202,8 @@ export function mountEngine(
     );
   }
 
-  let world: WorldHandle = phone ? gateStub() : createWorld();
+  let usingGateStub = phone;
+  let world: WorldHandle = usingGateStub ? gateStub() : createWorld();
   scene.add(world.root);
   if (!phone) world.attachRain(camera);
   let phase: DayPhase = "night";
@@ -212,16 +216,32 @@ export function mountEngine(
   ];
   const outdoorFog = new THREE.FogExp2(0x07080c, 0.011);
 
+  const dome = skyDome(scene);
+  let style: Lighting = "natural";
+  let previous = "";
   function applySky(inside: boolean) {
-    const look = skyLook(phase, weather);
+    const key = [phase,weather,season,style,inside,usingGateStub].join("/");
+    if(key===previous) return;
+    const look = climate(phase, weather, season, style);
+    dome.set(look,inside);
     renderer.setClearColor(look.sky, 1);
     scene.environmentIntensity = look.env;
-    world.setClimate(season, weather, phase);
+    world.setClimate(season, weather, phase, style);
+    previous = key;
     if (inside) {
       scene.fog = null;
-      renderer.toneMappingExposure = 1.12;
-      hemi.intensity = 0.9;
-      moon.intensity = 0.22;
+      // Recompute every source, even on direct room links or a weather change indoors.
+      const daylight = look.light*(1-.58*look.cloud);
+      renderer.toneMappingExposure = look.noir ? .96 : 1.1;
+      hemi.color.setHex(look.noir?0x899fac:0xc7d6e2);
+      hemi.groundColor.setHex(look.noir?0x4b4546:0x827263);
+      hemi.intensity = (look.noir?.31:.69) + daylight*.40;
+      moon.color.setHex(look.sun);
+      moon.position.set(-36,19,8);
+      moon.intensity = (.07+daylight*.67)*(look.noir?.48:1);
+      fill.color.setHex(look.noir?0xaac7cf:0xffecd6);
+      fill.intensity=look.noir?.045:.15;
+      for (const [lamp] of lampBase) lamp.intensity=0;
       return;
     }
     outdoorFog.color.set(look.fog);
@@ -293,7 +313,7 @@ export function mountEngine(
     const outside = mode === "shot" || mode === "orbit" || mode === "title" || isOutside(floor, x, y);
     const inside = (mode === "walk" || mode === "plan") && !outside;
     world.setMassingVisible(!inside);
-    if (inside && floor !== interiorFloor) {
+    if (inside && !usingGateStub && floor !== interiorFloor) {
       world.setInteriorFloor(floor);
       interiorFloor = floor;
     }
@@ -394,8 +414,7 @@ export function mountEngine(
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if(canvas.hasAttribute("data-paused")){raf=requestAnimationFrame(step);return}
-    if (document.hidden && !phone) {
+    if (canvas.dataset.paused === "true" || canvas.dataset.mapOpen || (document.hidden && !phone)) {
       raf = requestAnimationFrame(step);
       return;
     }
@@ -449,6 +468,7 @@ export function mountEngine(
     const drawDt = phone && drawn > 2 ? frameAcc || dt : dt;
     if (phone) frameAcc = 0;
     drawn += 1;
+    dome.tick(drawDt);
     world.tick(drawDt, camera.position);
     renderer.render(scene, camera);
     if(floor==="F2"&&canvas.dataset.ward!==world.interior.userData.ward)
@@ -457,7 +477,7 @@ export function mountEngine(
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (canvas.hasAttribute("data-paused")) return;
+    if (canvas.dataset.paused === "true" || canvas.dataset.mapOpen) return;
     keys.add(e.code);
     if ((e.code === "KeyE" || e.code === "KeyQ") && mode === "walk") {
       const cores = coreRooms(floor);
@@ -715,6 +735,17 @@ export function mountEngine(
     const entry=startFor(f,bx,by);
     if(entry){ x=entry.x; y=entry.y; pitch=entry.pitch; yaw=entry.yaw; }
     const room = roomAt(f, bx, by);
+    if (room?.id === "F1-MEMORY" && bx === cx(room) && by === cy(room)) {
+      y = cy(room) + .62;
+      yaw = Math.PI;
+      pitch = -0.18;
+    }
+    // Only redirect the catalogue centre, preserving explicit walk and camera coordinates.
+    if (room?.id === "F5-508" && bx === cx(room) && by === cy(room)) {
+      y = room.y0 + 0.65;
+      yaw = 0.06;
+      pitch = -0.08;
+    }
     // Catalogue requests point at the table. Match the phone's doorway pose.
     if (room?.type === "DINING" && bx === cx(room) && by === cy(room)) {
       y = room.y0 + 1.45;
@@ -745,11 +776,10 @@ export function mountEngine(
         scene.remove(world.root);
         world.dispose();
         world = next;
+        usingGateStub = false;
+        interiorFloor = undefined;
         scene.add(world.root);
         world.attachRain(camera);
-        // A direct room link may already have entered the temporary gate scene.
-        // The real world still needs to build the selected floor.
-        interiorFloor = undefined;
         world.setMassingVisible(true);
         syncVis();
       } catch (err) {
@@ -769,6 +799,7 @@ export function mountEngine(
     document.removeEventListener("mousemove", onMouse);
     document.removeEventListener("pointerlockchange", onLockChange);
     world.dispose();
+    dome.dispose();
     renderer.dispose();
     delete window.__controlsTest;
     delete window.__hospital;
@@ -784,6 +815,7 @@ export function mountEngine(
       labels = v;
       onChange();
     },
+    setLighting: (next) => { style=next; syncVis(); onChange(); },
     setPhase: (next) => {
       phase = next;
       syncVis();

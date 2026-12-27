@@ -1,3 +1,4 @@
+import { publicUrl } from "./constants";
 import { materialURL } from "./roomMaterials";
 import * as THREE from "three";
 import { archiveFiles, archiveVertices, watchArchiveSign } from "./archive508";
@@ -7,7 +8,7 @@ export function buildArchive508(small: boolean) {
   group.name = "F5-508";
   const data = archiveVertices(small);
   const extra = ["R07", "R08", "R02", "R04"];
-  const batches: number[][] = Array.from({ length: 5 + extra.length }, () => []);
+  const batches: number[][] = Array.from({ length: 6 + extra.length }, () => []);
   const color = new THREE.Color();
   for (let i = 0; i < data.length; i += 8) {
     const u = data[i + 6],
@@ -34,7 +35,7 @@ export function buildArchive508(small: boolean) {
       geo,
       new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     );
-    mesh.name = ["furniture", "files", "archive.digitization", "bundles", "surfaces", ...extra][i];
+    mesh.name = ["furniture", "files", "archive.digitization", "bundles", "surfaces", ...extra, "archive.paper"][i];
     group.add(mesh);
     return mesh;
   });
@@ -66,6 +67,7 @@ export function buildArchive508(small: boolean) {
           texture.needsUpdate = true;
         }
       }
+      if (!small) texture.anisotropy = 4;
       texture.colorSpace = THREE.SRGBColorSpace;
       mat.map?.dispose();
       mat.color.setHex(0xffffff);
@@ -74,6 +76,7 @@ export function buildArchive508(small: boolean) {
     });
   }
   extra.forEach((code, i) => setMap(5 + i, materialURL(code)));
+  setMap(5 + extra.length, publicUrl("f5-508/paper-details.svg"));
   setMap(1, archiveFiles(small, "files"));
   setMap(3, archiveFiles(small, "bundles"));
   setMap(4, archiveFiles(small, "surfaces"));

@@ -1,14 +1,16 @@
 import {places,placeAt,keys as placeKeys} from "@/game/storyPlaces";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Building2, ChevronDown, CloudSun, Map as MapIcon, RotateCw, X } from "lucide-react";
 import { FLOOR_LABEL, FLOOR_ORDER, FLOOR_PLAN_IMG, TYPE_COLOR, TYPE_LABEL } from "@/game/constants";
-import type { Engine } from "@/game/engine";
+import type { Lighting } from "@/game/climate";
+import type { Engine, SceneEngine } from "@/game/engine";
 import { allRooms, cx, cy, roomsOn } from "@/game/layout";
 import { findPassage } from "@/game/town";
 import { SHOTS, type ShotId } from "@/game/shots";
 import type { FloorId, GameMode, GameSnapshot } from "@/game/types";
 import { TownAtlas } from "@/components/TownAtlas";
 import { FloorDrawnPlan, FLOOR_LAYER_ITEMS, FLOOR_LAYER_VIS } from "@/components/FloorDrawnPlan";
-import { LayerVisibility, useLayerVis } from "@/components/LayerStrip";
+import { MapControls, useLayerVis } from "@/components/LayerStrip";
 import { usePanZoom } from "@/components/usePanZoom";
 import { PHASES, SEASONS, WEATHERS } from "@/game/atmosphere";
 
@@ -34,9 +36,13 @@ const emptySnap: GameSnapshot = {
 const SetBrowser=lazy(()=>import("./SetBrowser"));
 const diningRooms = allRooms().filter((room) => room.type === "DINING");
 
-function enterDining(engine: Engine, id: string | null) {
-  const room = diningRooms.find((item) => item.id === id);
+const specialRooms = allRooms().filter((r) => r.id === "F5-508" || r.id === "F1-MEMORY");
+const shortcuts = [...specialRooms, ...diningRooms];
+
+function enterRoom(engine: Engine, id: string | null) {
+  const room = shortcuts.find((r) => r.id === id);
   if (!room) return false;
+  if (engine.snapshot().mode !== "walk") engine.setMode("walk");
   engine.teleportTo(room.floor, cx(room), cy(room));
   return true;
 }
@@ -48,9 +54,10 @@ export function HospitalApp() {
     setSets(id);
   };
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<Engine | null>(null);
+  const engineRef = useRef<SceneEngine | null>(null);
   const [snap, setSnap] = useState<GameSnapshot>(emptySnap);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [lighting, setLighting] = useState<Lighting>("natural");
   const [climateOpen, setClimateOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [townOpen, setTownOpen] = useState(false);
@@ -68,7 +75,7 @@ export function HospitalApp() {
     const canvas =
       (document.getElementById("h6") as HTMLCanvasElement | null) ?? canvasRef.current;
     if (!canvas) return;
-    let eng: Engine | null = null;
+    let eng: SceneEngine | null = null;
     let cancelled = false;
     void import("@/game/engine")
       .then((m) => m.mountEngine)
@@ -78,7 +85,7 @@ export function HospitalApp() {
           if (eng) setSnap(eng.snapshot());
         });
         eng.setMode("walk");
-        enterDining(eng, new URLSearchParams(window.location.search).get("room"));
+        enterRoom(eng, new URLSearchParams(window.location.search).get("room"));
         engineRef.current = eng;
         setSnap(eng.snapshot());
         setReady(true);
@@ -95,14 +102,33 @@ export function HospitalApp() {
 
   useEffect(() => {
     const canvas = document.getElementById("h6");
-    if (canvas) canvas.dataset.paused = String(sets !== null);
+    if (!canvas) return;
+    if (sets !== null) canvas.dataset.paused = "true";
+    else delete canvas.dataset.paused;
+    return () => { delete canvas.dataset.paused; };
   }, [sets]);
 
   const passage = findPassage(snap.roomId, snap.floor, snap.x, snap.y);
 
+  // The Pages canvas is outside React. Avoid drawing the walk under an opaque map.
+  const mapOpen = planOpen || townOpen;
+  useEffect(() => {
+    const canvas = document.getElementById("h6") ?? canvasRef.current;
+    if (!canvas || !mapOpen) return;
+    canvas.dataset.mapOpen = "true";
+    return () => { delete canvas.dataset.mapOpen; };
+  }, [mapOpen]);
+
+  const openPlan = () => {
+    setClimateOpen(false);
+    setCatalogOpen(false);
+    setPlanOpen(true);
+  };
+
   const openTown = (id?: number) => {
     returnMode.current = snap.mode === "title" ? "title" : snap.mode === "walk" ? "walk" : snap.mode;
     if (snap.mode === "walk") engineRef.current?.setMode("orbit");
+    setClimateOpen(false);
     setTownFocus(id ?? null);
     setPlanOpen(false);
     setCatalogOpen(false);
@@ -123,7 +149,11 @@ export function HospitalApp() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (sets!==null || e.repeat) return;
+      if (sets !== null || e.repeat) return;
+      if (e.code === "Escape" && planOpen) {
+        setPlanOpen(false);
+        return;
+      }
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
       if (e.code === "KeyG") {
@@ -156,8 +186,8 @@ export function HospitalApp() {
   return (
     <div
       className={
-        "fixed inset-0 h-[100dvh] w-full overflow-hidden text-fg " +
-        (external ? "pointer-events-none bg-transparent [&>*]:pointer-events-auto" : "bg-bg")
+        "hospital-ui fixed inset-0 h-[100dvh] w-full overflow-hidden text-fg " +
+        (external ? "pointer-events-none bg-transparent" : "bg-bg")
       }
     >
       {!external && (
@@ -215,93 +245,84 @@ export function HospitalApp() {
           onTown={() => openTown(1)}
         />
       )}
-      {snap.mode !== "title" && !townOpen && (
+      {snap.mode !== "title" && !townOpen && !planOpen && (
         <>
-          <div className="max-md:hidden">
-          <TopBar
-            snap={snap}
-            onFloor={(f) => engineRef.current?.setFloor(f)}
-            onMode={(m) => {
-              if (m === "plan") {
-                setPlanOpen(true);
-                return;
-              }
-              engineRef.current?.setMode(m);
-            }}
-            onShot={(id) => engineRef.current?.setShot(id)}
-            onCatalog={() => setCatalogOpen((v) => !v)}
-            onPlan={() => setPlanOpen(true)}
-            onTown={() => openTown(1)}
-            onClimate={() => setClimateOpen((v) => !v)}
-            climateOpen={climateOpen}
-          />
-          {snap.mode === "shot" && (
-            <ShotStrip
-              current={snap.shotId}
-              onPick={(id) => engineRef.current?.setShot(id)}
-            />
-          )}
-          <FloorStack
-            current={snap.floor}
-            onPick={(f) => engineRef.current?.setFloor(f)}
-          />
-          <Minimap floor={snap.floor} x={snap.x} y={snap.y} yaw={snap.yaw} />
-          </div>
-          <div className="absolute left-0 right-0 top-0 z-10 flex flex-wrap items-center gap-1.5 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
-            <select
-              className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-bg/80 px-2 text-xs text-fg"
-              value={snap.floor}
-              aria-label="Этаж или столовая"
-              onChange={(e) => {
-                const engine = engineRef.current;
-                if (engine && !enterDining(engine, e.target.value)) engine.setFloor(e.target.value as FloorId);
+          <div className="walk-desktop">
+            <TopBar
+              snap={snap}
+              onFloor={(f) => engineRef.current?.setFloor(f)}
+              onMode={(m) => {
+                if (m === "plan") {
+                  openPlan();
+                  return;
+                }
+                engineRef.current?.setMode(m);
               }}
-            >
-              <optgroup label="Столовые">
-                {diningRooms.map((r) => (
-                  <option key={r.id} value={r.id}>{r.floor} · {r.name}</option>
-                ))}
-              </optgroup>
-              {FLOOR_ORDER.map((f) => (
-                <option key={f} value={f}>
-                  {FLOOR_LABEL[f]}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => openTown(1)}
-              className="h-11 rounded-sm bg-fg px-3 text-xs font-medium text-accent-fg"
-            >
-              Город
-            </button>
-            <button
-              type="button"
-              onClick={() => setPlanOpen(true)}
-              className="h-11 rounded-sm bg-surface-2 px-3 text-xs text-fg"
-            >
-              Карта
-            </button>
-            <button
-              type="button"
-              onClick={() => setClimateOpen((v) => !v)}
-              className={
-                "h-11 rounded-sm px-3 text-xs " +
-                (climateOpen ? "bg-accent text-accent-fg" : "bg-surface-2 text-fg")
-              }
-            >
-              Погода
-            </button>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="h-11 rounded-sm bg-surface-2 px-3 text-xs text-fg"
-            >
-              Обновить
-            </button>
+              onShot={(id) => engineRef.current?.setShot(id)}
+              onCatalog={() => setCatalogOpen((v) => !v)}
+              onPlan={openPlan}
+              onTown={() => openTown(1)}
+              onClimate={() => setClimateOpen((v) => !v)}
+              climateOpen={climateOpen}
+            />
+            {snap.mode === "shot" && (
+              <ShotStrip
+                current={snap.shotId}
+                onPick={(id) => engineRef.current?.setShot(id)}
+              />
+            )}
+            <FloorStack
+              current={snap.floor}
+              onPick={(f) => engineRef.current?.setFloor(f)}
+            />
+            <Minimap floor={snap.floor} x={snap.x} y={snap.y} yaw={snap.yaw} />
           </div>
+          <nav className="walk-mobile" aria-label="Навигация по больнице">
+            <label className="floor-picker">
+              <span aria-hidden>{snap.floor}</span><ChevronDown size={15} aria-hidden />
+              <select
+                value={shortcuts.find((r) => r.id === snap.roomId)?.id ?? snap.floor}
+                aria-label="Этаж или помещение"
+                onChange={(e) => {
+                  const engine = engineRef.current;
+                  if (engine && !enterRoom(engine, e.target.value)) engine.setFloor(e.target.value as FloorId);
+                }}
+              >
+                {specialRooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.id} · {r.name}</option>
+                ))}
+                <optgroup label="Столовые">
+                  {diningRooms.map((r) => (
+                    <option key={r.id} value={r.id}>{r.floor} · {r.name}</option>
+                  ))}
+                </optgroup>
+                {FLOOR_ORDER.map((f) => (
+                  <option key={f} value={f}>
+                    {FLOOR_LABEL[f]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="city-key" onClick={() => openTown(1)}>
+              <Building2 size={17} aria-hidden />Город
+            </button>
+            <button type="button" onClick={openPlan} title="Карта этажа">
+              <MapIcon size={17} aria-hidden />Карта
+            </button>
+            <button type="button" onClick={() => setClimateOpen(v => !v)} aria-expanded={climateOpen}>
+              <CloudSun size={17} aria-hidden />Погода
+            </button>
+            <button type="button" aria-label="Обновить" title="Обновить" onClick={() => window.location.reload()}>
+              <RotateCw size={18} aria-hidden />
+            </button>
+          </nav>
           {climateOpen && (
             <ClimateSheet
+              lighting={lighting}
+              onLighting={(id) => {
+                engineRef.current?.setLighting(id);
+                setLighting(id);
+              }}
               phase={snap.phase}
               season={snap.season}
               weather={snap.weather}
@@ -346,7 +367,7 @@ export function HospitalApp() {
       )}
 
       {catalogOpen && snap.mode !== "title" && !townOpen && (
-        <aside className="absolute bottom-0 right-0 top-14 z-20 flex w-full max-w-md flex-col border-l border-border bg-surface/95 md:top-16">
+        <aside className="pointer-events-auto absolute bottom-0 right-0 top-14 z-20 flex w-full max-w-md flex-col border-l border-border bg-surface/95 md:top-16">
           <div className="flex items-center gap-2 border-b border-border px-4 py-3">
             <div>
               <p className="font-display text-lg text-fg">Объекты</p>
@@ -551,6 +572,8 @@ function TopBar({
 }
 
 function ClimateSheet({
+  lighting,
+  onLighting,
   phase,
   season,
   weather,
@@ -558,6 +581,8 @@ function ClimateSheet({
   onSeason,
   onWeather,
 }: {
+  lighting: Lighting;
+  onLighting: (id: Lighting) => void;
   phase: GameSnapshot["phase"];
   season: GameSnapshot["season"];
   weather: GameSnapshot["weather"];
@@ -577,6 +602,7 @@ function ClimateSheet({
         <button
           key={item.id}
           type="button"
+          aria-pressed={current === item.id}
           onClick={() => pick(item.id)}
           className={
             "h-9 rounded-sm px-2.5 text-xs " +
@@ -589,7 +615,11 @@ function ClimateSheet({
     </div>
   );
   return (
-    <div className="absolute left-3 right-3 top-28 z-20 flex max-w-xl flex-col gap-2 rounded-md border border-border bg-bg/90 p-3 shadow-lg backdrop-blur-sm md:left-auto md:right-4 md:top-16">
+    <div className="climate-panel absolute left-3 right-3 top-28 z-20 flex max-w-xl flex-col gap-2 rounded-md border border-border bg-bg/90 p-3 shadow-lg backdrop-blur-sm md:left-auto md:right-4 md:top-16">
+      {row("Свет", [
+        { id: "natural", label: "А · Натуральный" },
+        { id: "thriller", label: "Б · Триллер" },
+      ], lighting, (id) => onLighting(id as Lighting))}
       {row("Сутки", PHASES, phase, (id) => onPhase(id as GameSnapshot["phase"]))}
       {row("Сезон", SEASONS, season, (id) => onSeason(id as GameSnapshot["season"]))}
       {row("Небо", WEATHERS, weather, (id) => onWeather(id as GameSnapshot["weather"]))}
@@ -727,95 +757,48 @@ function PlanSheet({
     maxZoom: 18,
     initialZoom: 1,
   });
-  const fitted = useRef(false);
   const vis = useLayerVis("h6-layers-floor", FLOOR_LAYER_VIS);
   const layers = vis.layers;
-
+  const selected = useRef<HTMLButtonElement>(null);
+  const { centerNorm } = map;
   useEffect(() => {
-    fitted.current = false;
-  }, [floor]);
-
-  useEffect(() => {
-    if (fitted.current || map.view.w < 40) return;
-    fitted.current = true;
-    map.centerNorm(0.5, 0.5, 1);
-  }, [map.view.w, map.view.h, map]);
+    centerNorm(.5, .5, 1);
+    selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [floor, centerNorm]);
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-bg">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <p className="font-display text-lg">План · {FLOOR_LABEL[floor]}</p>
-        <button
-          className="ml-auto h-10 rounded-sm border border-border px-3 text-sm text-muted"
-          onClick={onClose}
-        >
-          Закрыть
+    <div className="map-sheet plan-sheet" role="dialog" aria-label="Карта этажа">
+      <header className="map-header">
+        <h2>План · {FLOOR_LABEL[floor]}</h2>
+        <button type="button" className="map-key close-map" aria-label="Закрыть" onClick={onClose}>
+          <X size={21} aria-hidden />
         </button>
-      </div>
-      <div className="flex gap-1 overflow-x-auto px-4 py-2">
-        {FLOOR_ORDER.map((f) => (
-          <button
-            key={f}
-            onClick={() => onFloor(f)}
-            className={
-              "h-10 shrink-0 rounded-sm px-3 text-xs " +
-              (floor === f ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted")
-            }
-          >
+      </header>
+      <div className="floor-keys" role="group" aria-label="Этажи">
+        {FLOOR_ORDER.map(f => (
+          <button type="button" key={f} className="map-key"
+            ref={floor === f ? selected : undefined}
+            title={FLOOR_LABEL[f]} aria-pressed={floor === f}
+            onClick={() => onFloor(f)}>
             {f}
           </button>
         ))}
       </div>
-      <div className="relative min-h-0 flex-1">
+      <div className="map-frame">
         <div
           ref={map.ref}
           className="absolute inset-0 cursor-grab touch-none overflow-hidden overscroll-none active:cursor-grabbing"
           onPointerDown={map.onPointerDown}
           onPointerMove={map.onPointerMove}
           onPointerUp={map.onPointerUp}
-          onPointerCancel={map.onPointerUp}
+          onPointerCancel={map.onPointerCancel}
         >
           <div className="absolute left-0 top-0 origin-top-left" style={map.contentStyle}>
             <FloorDrawnPlan floor={floor} marker={{ x, y, yaw }} layers={layers} />
           </div>
         </div>
-        <LayerVisibility items={FLOOR_LAYER_ITEMS} vis={vis} />
-        <ZoomHud zoom={map.zoom} onMinus={() => map.bump(0.82)} onPlus={() => map.bump(1.22)} />
+        <MapControls map={map} items={FLOOR_LAYER_ITEMS} vis={vis} />
       </div>
-    </div>
-  );
-}
-
-function ZoomHud({
-  zoom,
-  onMinus,
-  onPlus,
-}: {
-  zoom: number;
-  onMinus: () => void;
-  onPlus: () => void;
-}) {
-  return (
-    <div className="pointer-events-none absolute bottom-3 right-3 z-10 flex items-center gap-1">
-      <p className="mr-1 rounded-sm border border-border bg-bg/80 px-2 py-1 font-mono text-[10px] text-muted">
-        щипок · {zoom.toFixed(1)}×
-      </p>
-      <button
-        type="button"
-        onClick={onMinus}
-        className="pointer-events-auto h-10 w-10 rounded-sm border border-border bg-surface text-lg text-fg"
-        aria-label="Отдалить"
-      >
-        −
-      </button>
-      <button
-        type="button"
-        onClick={onPlus}
-        className="pointer-events-auto h-10 w-10 rounded-sm border border-border bg-surface text-lg text-fg"
-        aria-label="Приблизить"
-      >
-        +
-      </button>
     </div>
   );
 }

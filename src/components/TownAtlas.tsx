@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp, List, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DISTRICT_LABEL,
@@ -13,7 +14,7 @@ import {
 } from "@/game/town";
 import { usePanZoom } from "@/components/usePanZoom";
 import { TOWN_LAYER_VIS, TOWN_LAYER_ITEMS, TownDrawnMap } from "@/components/TownDrawnMap";
-import { LayerVisibility, useLayerVis } from "@/components/LayerStrip";
+import { MapControls, useLayerVis } from "@/components/LayerStrip";
 
 type Props = {
   onSet:(key:string)=>void;
@@ -88,11 +89,14 @@ export function TownAtlas({
     map.centerNorm(l.x, l.y, z ?? Math.max(map.zoom, 2));
   }
 
+  const showHidden = layers.hidden.on && layers.hidden.opacity > 0;
+  const sites = layers.sites.on && layers.sites.opacity > 0
+    ? TOWN.filter(l => showHidden || !l.hidden) : [];
   tapRef.current = (x, y) => {
     const sc = map.scale;
-    let best: TownLocation | null = null;
+    let best: { id: number; x: number; y: number } | null = null;
     let bestD = 28;
-    for (const l of TOWN) {
+    for (const l of sites) {
       const pts = [{ x: l.x, y: l.y }, ...(l.sites ?? [])];
       for (const pt of pts) {
         const px = map.pan.x + pt.x * TOWN_MAP_W * sc;
@@ -100,11 +104,16 @@ export function TownAtlas({
         const d = Math.hypot(px - x, py - y);
         if (d < bestD) {
           bestD = d;
-          best = l;
+          best = { id: l.id, x: pt.x, y: pt.y };
         }
       }
     }
-    if (best) centerOn(best.id, Math.max(map.zoom, 2));
+    if (best) {
+      setSel(best.id);
+      // Tapping the selected marker again separates closely spaced neighbours.
+      const zoom = best.id === sel ? Math.min(map.maxZoom, map.zoom * 1.6) : map.zoom;
+      map.centerNorm(best.x, best.y, Math.max(zoom, 2));
+    }
   };
 
   useEffect(() => {
@@ -121,40 +130,25 @@ export function TownAtlas({
   }, [focusId, ready]);
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-bg">
-      <header className="flex items-center gap-2 border-b border-border px-3 py-2 md:px-4">
-        <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-accent">
-            Last Resort Town · Season 1
-          </p>
-          <p className="truncate font-display text-base md:text-lg">Карта города</p>
-        </div>
-        <button
-          className="ml-2 h-10 rounded-sm bg-surface-2 px-3 text-xs text-fg md:hidden"
-          onClick={() => setListOpen((v) => !v)}
-        >
-          Объекты
+    <div className="map-sheet town-sheet" role="dialog" aria-label="Карта города">
+      <header className="map-header">
+        <h2>Карта города</h2>
+        <button type="button" className="map-key list-key"
+          aria-expanded={listOpen} aria-controls="town-list" onClick={() => setListOpen(v => !v)}>
+          <List size={18} aria-hidden />{listOpen ? "К карте" : "Объекты"}
         </button>
-        <button
-          className="ml-auto h-10 rounded-sm border border-border px-3 text-sm text-muted"
-          onClick={onClose}
-        >
-          Закрыть
+        <button type="button" className="map-key close-map" aria-label="Закрыть" onClick={onClose}>
+          <X size={21} aria-hidden />
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside
-          className={
-            (listOpen ? "flex" : "hidden") +
-            " absolute inset-y-12 left-0 z-20 w-[min(100%,20rem)] flex-col border-r border-border bg-surface/95 md:static md:flex md:w-72"
-          }
-        >
+      <div className="town-body">
+        <aside id="town-list" className={"town-list" + (listOpen ? " is-open" : "")}>
           <div className="flex gap-2 border-b border-border px-3 py-3">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Поиск локации"
+              type="search" aria-label="Поиск локации" placeholder="Поиск локации"
               className="h-10 flex-1 rounded-md border border-border bg-bg px-3 text-sm text-fg outline-none"
             />
           </div>
@@ -162,6 +156,7 @@ export function TownAtlas({
             {DISTRICTS.map((d) => (
               <button
                 key={d}
+                aria-pressed={district === d}
                 onClick={() => setDistrict(d)}
                 className={
                   "h-10 shrink-0 rounded-sm px-2.5 text-xs " +
@@ -173,6 +168,11 @@ export function TownAtlas({
             ))}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+            {!filtered.length && (
+              <button className="map-key" onClick={() => { setQuery(""); setDistrict("ALL"); }}>
+                Ничего не найдено · Сбросить поиск
+              </button>
+            )}
             {filtered.map((l) => (
               <LocationRow
                 key={l.id}
@@ -187,94 +187,78 @@ export function TownAtlas({
           </div>
         </aside>
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <div
-            ref={map.ref}
-            className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden overscroll-none active:cursor-grabbing"
-            onPointerDown={map.onPointerDown}
-            onPointerMove={map.onPointerMove}
-            onPointerUp={map.onPointerUp}
-            onPointerCancel={map.onPointerUp}
-          >
+        <div className="town-workspace">
+          <div className="map-frame">
             <div
-              className="absolute left-0 top-0 origin-top-left touch-none"
-              style={map.contentStyle}
+              ref={map.ref}
+              className="absolute inset-0 cursor-grab touch-none overflow-hidden overscroll-none active:cursor-grabbing"
+              onPointerDown={map.onPointerDown}
+              onPointerMove={map.onPointerMove}
+              onPointerUp={map.onPointerUp}
+              onPointerCancel={map.onPointerCancel}
             >
-              <TownDrawnMap layers={layers} />
-              {layers.links.on && (
-              <svg
-                className="pointer-events-none absolute inset-0"
-                viewBox={`0 0 ${TOWN_MAP_W} ${TOWN_MAP_H}`}
-                preserveAspectRatio="none"
+              <div
+                className="absolute left-0 top-0 origin-top-left touch-none"
+                style={map.contentStyle}
               >
-                {loc.links.map((id) => {
-                  const o = locById(id);
-                  if (!o) return null;
-                  return (
-                    <line
-                      key={id}
-                      x1={loc.x * TOWN_MAP_W}
-                      y1={loc.y * TOWN_MAP_H}
-                      x2={o.x * TOWN_MAP_W}
-                      y2={o.y * TOWN_MAP_H}
-                      stroke="rgba(154,170,144,0.55)"
-                      strokeWidth={2}
-                      strokeDasharray={loc.hidden || o.hidden ? "6 5" : "0"}
-                    />
-                  );
-                })}
-              </svg>
+                <TownDrawnMap layers={layers} />
+                {layers.links.on && (
+                  <svg
+                    className="pointer-events-none absolute inset-0"
+                    viewBox={`0 0 ${TOWN_MAP_W} ${TOWN_MAP_H}`}
+                    opacity={layers.links.opacity}
+                    preserveAspectRatio="none"
+                  >
+                    {loc.links.map((id) => {
+                      const o = locById(id);
+                      if (!o || (!showHidden && (loc.hidden || o.hidden))) return null;
+                      return (
+                        <line
+                          key={id}
+                          x1={loc.x * TOWN_MAP_W}
+                          y1={loc.y * TOWN_MAP_H}
+                          x2={o.x * TOWN_MAP_W}
+                          y2={o.y * TOWN_MAP_H}
+                          stroke="rgba(154,170,144,0.55)"
+                          strokeWidth={2}
+                          strokeDasharray={loc.hidden || o.hidden ? "6 5" : "0"}
+                        />
+                      );
+                    })}
+                  </svg>
+                )}
+              </div>
+              {layers.sites.on && (
+                <div className="town-pins pointer-events-none absolute inset-0 touch-none" style={{ opacity: layers.sites.opacity }}>
+                  {sites.flatMap((l) => {
+                    const pts = [
+                      { x: l.x, y: l.y, primary: true },
+                      ...(l.sites ?? []).map((site) => ({ ...site, primary: false })),
+                    ];
+                    return pts.map((pt, i) => {
+                      const left = map.pan.x + pt.x * TOWN_MAP_W * map.scale;
+                      const top = map.pan.y + pt.y * TOWN_MAP_H * map.scale;
+                      return (
+                        <Pin
+                          key={`${l.id}-${i}`}
+                          loc={l}
+                          left={left}
+                          top={top}
+                          opacity={l.hidden ? layers.hidden.opacity : 1}
+                          primary={pt.primary}
+                          active={l.id === sel}
+                        />
+                      );
+                    });
+                  })}
+                </div>
               )}
             </div>
-            {layers.sites.on && (
-            <div className="pointer-events-none absolute inset-0 touch-none" style={{ opacity: layers.sites.opacity }}>
-              {TOWN.filter((l) => layers.hidden.on || !l.hidden).flatMap((l) => {
-                const pts = [
-                  { x: l.x, y: l.y, primary: true },
-                  ...(l.sites ?? []).map((site) => ({ ...site, primary: false })),
-                ];
-                return pts.map((pt, i) => {
-                  const left = map.pan.x + pt.x * TOWN_MAP_W * map.scale;
-                  const top = map.pan.y + pt.y * TOWN_MAP_H * map.scale;
-                  return (
-                    <Pin
-                      key={`${l.id}-${i}`}
-                      loc={l}
-                      left={left}
-                      top={top}
-                      primary={pt.primary}
-                      active={l.id === sel}
-                    />
-                  );
-                });
-              })}
-            </div>
-            )}
-            <LayerVisibility items={TOWN_LAYER_ITEMS} vis={vis} />
-            <div className="pointer-events-none absolute bottom-3 right-3 z-10 flex items-center gap-1">
-              <p className="mr-1 rounded-sm border border-border bg-bg/80 px-2 py-1 font-mono text-[10px] text-muted">
-                щипок · {map.zoom.toFixed(1)}×
-              </p>
-              <button
-                type="button"
-                onClick={() => map.bump(0.82)}
-                className="pointer-events-auto h-10 w-10 rounded-sm border border-border bg-surface text-lg text-fg"
-                aria-label="Отдалить"
-              >
-                −
-              </button>
-              <button
-                type="button"
-                onClick={() => map.bump(1.22)}
-                className="pointer-events-auto h-10 w-10 rounded-sm border border-border bg-surface text-lg text-fg"
-                aria-label="Приблизить"
-              >
-                +
-              </button>
-            </div>
+            <MapControls map={map} items={TOWN_LAYER_ITEMS} vis={vis} />
           </div>
 
           <Dossier onSet={onSet}
+            key={loc.id}
             loc={loc}
             passages={passages}
             fromTitle={fromTitle}
@@ -299,6 +283,7 @@ function LocationRow({
 }) {
   return (
     <button
+      aria-current={active ? "location" : undefined}
       onClick={onPick}
       className={
         "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left " +
@@ -327,19 +312,22 @@ function Pin({
   left,
   top,
   primary,
+  opacity,
   active,
 }: {
   loc: TownLocation;
   left: number;
   top: number;
   primary: boolean;
+  opacity: number;
   active: boolean;
 }) {
   return (
     <div
+      data-active={active || undefined}
       title={`${loc.id}. ${loc.name}`}
       className="absolute z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-      style={{ left, top }}
+      style={{ left, top, opacity, zIndex: active ? 12 : primary ? 10 : 9 }}
     >
       <span
         className={
@@ -380,72 +368,75 @@ function Dossier({
   onOpenPassage: (roomId: string) => void;
   onLink: (id: number) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const Arrow = expanded ? ChevronDown : ChevronUp;
   return (
-    <section className="max-h-[44%] overflow-y-auto border-t border-border bg-surface/95 px-4 py-3 md:max-h-[36%]">
-      <div className="flex flex-wrap items-start gap-3">
-        <span
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
-          style={{ background: KIND_COLOR[loc.kind], color: pinFg(loc.kind) }}
-        >
+    <section className={"town-card" + (expanded ? " is-expanded" : "")}>
+      <div className="town-card-bar">
+        <span className="site-number" style={{ background: KIND_COLOR[loc.kind], color: pinFg(loc.kind) }}>
           {loc.id}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-lg leading-tight">{loc.name}</p>
-          <p className="text-xs text-muted">
-            {DISTRICT_LABEL[loc.district]} · {KIND_LABEL[loc.kind]} · серии {loc.episodes}
-          </p>
+        <div className="site-title" aria-live="polite">
+          <h3>{loc.name}</h3>
+          <p>{DISTRICT_LABEL[loc.district]} · {KIND_LABEL[loc.kind]}</p>
         </div>
-        {[1,2,3,4,5,6,11].includes(loc.id) && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(loc.id===1?"":loc.id===2?"F1-DINING":String(loc.id))}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
+        <button type="button" className="map-key details-key" aria-expanded={expanded}
+          aria-controls="site-info" onClick={() => setExpanded(v => !v)}>
+          {expanded ? "Свернуть" : "Подробнее"}<Arrow size={17} aria-hidden />
+        </button>
+      </div>
+      <div className="site-actions">
+        {[1,2,3,4,5,6,9,11,15,26,30].includes(loc.id) && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(loc.id===1?"":loc.id===2?"F1-DINING":String(loc.id))}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
         {loc.id === 1 && (
-          <button
-            onClick={onEnterHospital}
-            className="h-10 rounded-md bg-fg px-4 text-sm font-medium text-accent-fg"
-          >
+          <button className="map-key return-key" onClick={onEnterHospital}>
             {fromTitle ? "Войти с юга" : "Вернуться в корпус"}
           </button>
         )}
       </div>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-fg/90">{loc.blurb}</p>
-      <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">{loc.note}</p>
-      {loc.links.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {loc.links.map((id) => {
-            const o = locById(id);
-            if (!o) return null;
-            return (
-              <button
-                key={id}
-                onClick={() => onLink(id)}
-                className="h-10 rounded-sm bg-surface-2 px-2.5 text-xs text-fg"
-              >
-                {id}. {o.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {passages.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {passages.map((p, i) =>
-            p.roomId ? (
-              <button
-                key={p.roomId + i}
-                onClick={() => onOpenPassage(p.roomId!)}
-                className="h-10 rounded-sm border border-border px-3 text-xs text-accent"
-              >
-                Переход · {p.door}
-              </button>
-            ) : (
-              <span
-                key={i}
-                className="flex h-10 items-center rounded-sm border border-border px-3 text-xs text-muted"
-              >
-                {p.door}
-              </span>
-            ),
-          )}
-        </div>
-      )}
+      <div id="site-info">
+        <p className="text-xs text-accent">Серии {loc.episodes}</p>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-fg/90">{loc.blurb}</p>
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">{loc.note}</p>
+        {loc.links.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {loc.links.map((id) => {
+              const o = locById(id);
+              if (!o) return null;
+              return (
+                <button
+                  key={id}
+                  onClick={() => onLink(id)}
+                  className="h-10 rounded-sm bg-surface-2 px-2.5 text-xs text-fg"
+                >
+                  {id}. {o.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {passages.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {passages.map((p, i) =>
+              p.roomId ? (
+                <button
+                  key={p.roomId + i}
+                  onClick={() => onOpenPassage(p.roomId!)}
+                  className="h-10 rounded-sm border border-border px-3 text-xs text-accent"
+                >
+                  Переход · {p.door}
+                </button>
+              ) : (
+                <span
+                  key={i}
+                  className="flex h-10 items-center rounded-sm border border-border px-3 text-xs text-muted"
+                >
+                  {p.door}
+                </span>
+              ),
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
