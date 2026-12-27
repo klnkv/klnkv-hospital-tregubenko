@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId, useRef } from "react";
+import { Eye, EyeOff, Layers, Minus, Plus, Scan, X } from "lucide-react";
+import type { usePanZoom } from "./usePanZoom";
+import "./mapControls.css";
 
 export type LayerItem<K extends string> = { id: K; label: string };
 
@@ -58,125 +61,88 @@ function readVis<K extends string>(key: string, fallback: Record<K, LayerVis>): 
   }
 }
 
-export function LayerVisibility<K extends string>({
-  title = "Видимость слоёв",
-  items,
-  vis,
+/** Keep controls outside the element that captures pinch, drag and double tap. */
+export function MapControls<K extends string>({
+  map, items, vis,
 }: {
-  title?: string;
+  map: ReturnType<typeof usePanZoom>;
   items: LayerItem<K>[];
   vis: ReturnType<typeof useLayerVis<K>>;
 }) {
-  const [open, setOpen] = useState(true);
-  const [shown, setShown] = useState(true);
-  const visible = items.filter((l) => vis.layers[l.id]?.on).length;
-
-  if (!shown) {
-    return (
-      <button
-        type="button"
-        className="absolute left-3 top-3 z-20 h-11 rounded-sm border border-border bg-surface/95 px-3 text-xs text-fg shadow-lg"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => {
-          setShown(true);
-          setOpen(true);
-        }}
-      >
-        Слои
-      </button>
-    );
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
   }
+  useEffect(() => {
+    if (!open) return;
+    const esc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        close();
+      }
+    };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [open]);
 
   return (
-    <div
-      className="absolute left-3 top-3 z-20 w-[min(100%-1.5rem,17.5rem)] rounded-md border border-border bg-surface/95 shadow-lg"
-      onPointerDown={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-    >
-      <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2">
-        <button
-          type="button"
-          className="min-w-0 flex-1 text-left"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">{title}</p>
-          <p className="text-xs text-muted">
-            {visible} / {items.length}
-          </p>
+    <>
+      <div className="map-tools">
+        <button type="button" className="map-key layer-key" ref={trigger}
+          aria-controls={panel} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Layers size={18} aria-hidden /> Слои
         </button>
-        <button
-          type="button"
-          className="h-10 rounded-sm px-2 text-xs text-muted"
-          onClick={() => vis.all(true)}
-        >
-          Все
-        </button>
-        <button
-          type="button"
-          className="h-10 rounded-sm px-2 text-xs text-muted"
-          onClick={() => vis.reset()}
-        >
-          Сброс
-        </button>
-        <button
-          type="button"
-          className="h-10 rounded-sm bg-fg px-2 text-xs font-medium text-accent-fg"
-          onClick={() => setShown(false)}
-        >
-          Скрыть
-        </button>
+        <div className="map-scale" role="group" aria-label="Масштаб">
+          <button type="button" className="map-key" aria-label="Отдалить"
+            disabled={map.zoom <= map.minZoom} onClick={() => map.bump(1 / 1.25)}>
+            <Minus size={20} aria-hidden />
+          </button>
+          <button type="button" className="map-key fit-key" aria-label="Показать карту целиком"
+            title="Показать карту целиком" onClick={() => map.centerNorm(.5, .5, 1)}>
+            <Scan size={17} aria-hidden />{map.zoom.toFixed(1)}×
+          </button>
+          <button type="button" className="map-key" aria-label="Приблизить"
+            disabled={map.zoom >= map.maxZoom} onClick={() => map.bump(1.25)}>
+            <Plus size={20} aria-hidden />
+          </button>
+        </div>
       </div>
       {open && (
-        <ul className="max-h-[min(52vh,22rem)] space-y-1 overflow-y-auto px-2 py-2">
-          {items.map((l) => {
-            const row = vis.layers[l.id] ?? { on: true, opacity: 1 };
-            return (
-              <li key={l.id} className="rounded-sm px-1 py-1">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={row.on}
-                    aria-label={row.on ? `Скрыть ${l.label}` : `Показать ${l.label}`}
-                    onClick={() => vis.setOn(l.id, !row.on)}
-                    className={
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-sm " +
-                      (row.on ? "bg-accent text-accent-fg" : "bg-surface-2 text-subtle")
-                    }
-                  >
-                    <EyeIcon off={!row.on} />
-                  </button>
-                  <span className={"min-w-0 flex-1 truncate text-sm " + (row.on ? "text-fg" : "text-muted")}>
-                    {l.label}
-                  </span>
-                  <span className="w-8 text-right font-mono text-[10px] text-subtle">
-                    {Math.round(row.opacity * 100)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(row.opacity * 100)}
-                  disabled={!row.on}
-                  aria-label={`Прозрачность: ${l.label}`}
-                  onChange={(e) => vis.setOpacity(l.id, Number(e.target.value) / 100)}
-                  className="mt-1 h-10 w-full accent-accent disabled:opacity-40"
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <div className="layers-scrim" onClick={e => { if (e.target === e.currentTarget) close(); }}>
+          <section id={panel} aria-label="Видимость слоёв" className="layers-panel">
+            <div className="layers-bar">
+              <strong>Слои</strong>
+              <button type="button" className="map-key" onClick={() => vis.all(true)}>Все</button>
+              <button type="button" className="map-key" onClick={vis.reset}>Сброс</button>
+              <button type="button" className="map-key" aria-label="Закрыть слои" onClick={close}>
+                <X size={19} aria-hidden />
+              </button>
+            </div>
+            <ul>
+              {items.map(({ id, label }) => {
+                const row = vis.layers[id];
+                const Icon = row.on ? Eye : EyeOff;
+                const opacity = Math.round(row.opacity * 100);
+                return (
+                  <li key={id}>
+                    <button type="button" className="map-key layer-toggle" aria-pressed={row.on}
+                      aria-label={label} onClick={() => vis.setOn(id, !row.on)}>
+                      <Icon size={18} aria-hidden />{label}
+                    </button>
+                    <input type="range" min="0" max="100" value={opacity} disabled={!row.on}
+                      aria-label={`Прозрачность: ${label}`} aria-valuetext={opacity + "%"}
+                      onChange={e => vis.setOpacity(id, e.target.valueAsNumber / 100)} />
+                    <span>{opacity}%</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
       )}
-    </div>
-  );
-}
-
-function EyeIcon({ off }: { off: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
-      {off && <path d="M4 20 L20 4" />}
-    </svg>
+    </>
   );
 }

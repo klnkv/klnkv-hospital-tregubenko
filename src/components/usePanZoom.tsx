@@ -31,7 +31,14 @@ export function usePanZoom(opts: {
   const drag = useRef<{ id: number; x: number; y: number; pan: Pt; t: number } | null>(null);
   const pinch = useRef<{ dist: number; zoom: number; cx: number; cy: number } | null>(null);
   const gesture = useRef<{ zoom: number; cx: number; cy: number } | null>(null);
-  const lastTap = useRef(0);
+  const lastTap = useRef<{ x: number; y: number; time: number } | null>(null);
+  function doubleTap(x: number, y: number) {
+    const last = lastTap.current;
+    const time = performance.now();
+    const repeat = last && time - last.time < 280 && Math.hypot(x - last.x, y - last.y) < 24;
+    lastTap.current = repeat ? null : { x, y, time };
+    return repeat;
+  }
   const moved = useRef(false);
 
   const fitOf = useCallback(
@@ -84,12 +91,24 @@ export function usePanZoom(opts: {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const apply = () => setView({ w: el.clientWidth, h: el.clientHeight });
+    let previous = { w: el.clientWidth, h: el.clientHeight };
+    const apply = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      // Preserve the point under the viewport centre on rotation or panel resize.
+      if (previous.w && previous.h && (previous.w !== w || previous.h !== h)) {
+        const ratio = fitOf(w, h) / fitOf(previous.w, previous.h);
+        const { x, y } = pRef.current;
+        setPan({ x: w/2 + (x - previous.w/2) * ratio, y: h/2 + (y - previous.h/2) * ratio });
+      }
+      previous = { w, h };
+      setView(previous);
+    };
     apply();
     const ro = new ResizeObserver(apply);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [fitOf]);
 
   useEffect(() => {
     const el = ref.current;
@@ -118,7 +137,7 @@ export function usePanZoom(opts: {
       if (e.touches.length >= 2) {
         e.preventDefault();
         beginPinch(e.touches[0]!, e.touches[1]!);
-        lastTap.current = 0;
+        lastTap.current = null;
         return;
       }
       const t = e.touches[0];
@@ -131,15 +150,12 @@ export function usePanZoom(opts: {
         pan: { ...pRef.current },
         t: performance.now(),
       };
-      const now = performance.now();
-      if (now - lastTap.current < 280) {
+      if (doubleTap(t.clientX, t.clientY)) {
         e.preventDefault();
         const rect = el.getBoundingClientRect();
         zoomAt(zRef.current * 1.7, t.clientX - rect.left, t.clientY - rect.top);
-        lastTap.current = 0;
+        lastTap.current = null;
         moved.current = true;
-      } else {
-        lastTap.current = now;
       }
     };
 
@@ -168,6 +184,10 @@ export function usePanZoom(opts: {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
+      if (e.type === "touchcancel") {
+        drag.current = pinch.current = lastTap.current = null;
+        return;
+      }
       if (e.touches.length >= 2) {
         beginPinch(e.touches[0]!, e.touches[1]!);
         return;
@@ -253,14 +273,11 @@ export function usePanZoom(opts: {
       pan: { ...pRef.current },
       t: performance.now(),
     };
-    const now = performance.now();
-    if (now - lastTap.current < 280) {
+    if (doubleTap(e.clientX, e.clientY)) {
       const rect = el.getBoundingClientRect();
       zoomAt(zRef.current * 1.7, e.clientX - rect.left, e.clientY - rect.top);
-      lastTap.current = 0;
+      lastTap.current = null;
       moved.current = true;
-    } else {
-      lastTap.current = now;
     }
   }
 
@@ -290,6 +307,13 @@ export function usePanZoom(opts: {
     }
   }
 
+  function onPointerCancel(e: React.PointerEvent) {
+    if (e.pointerType === "touch") return;
+    pointers.current.delete(e.pointerId);
+    if (drag.current?.id === e.pointerId) drag.current = null;
+    lastTap.current = null;
+  }
+
   const fit = view.w ? fitOf(view.w, view.h) : 1;
   const scale = fit * zoom;
 
@@ -305,6 +329,9 @@ export function usePanZoom(opts: {
     onPointerDown,
     onPointerMove,
     onPointerUp,
+    onPointerCancel,
+    minZoom,
+    maxZoom,
     contentStyle: {
       width: contentW,
       height: contentH,

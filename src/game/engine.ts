@@ -392,7 +392,7 @@ export function mountEngine(
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (document.hidden && !phone) {
+    if (canvas.dataset.mapOpen || (document.hidden && !phone)) {
       raf = requestAnimationFrame(step);
       return;
     }
@@ -452,6 +452,7 @@ export function mountEngine(
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (canvas.dataset.mapOpen) return;
     keys.add(e.code);
     if ((e.code === "KeyE" || e.code === "KeyQ") && mode === "walk") {
       const cores = coreRooms(floor);
