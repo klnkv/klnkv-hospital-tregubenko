@@ -1,7 +1,8 @@
 import { Building2, ChevronDown, CloudSun, Map as MapIcon, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { FLOOR_LABEL, FLOOR_ORDER, FLOOR_PLAN_IMG, TYPE_COLOR, TYPE_LABEL } from "@/game/constants";
-import type { Engine } from "@/game/engine";
+import type { Lighting } from "@/game/climate";
+import type { Engine, SceneEngine } from "@/game/engine";
 import { allRooms, cx, cy, roomsOn } from "@/game/layout";
 import { findPassage } from "@/game/town";
 import { SHOTS, type ShotId } from "@/game/shots";
@@ -33,12 +34,11 @@ const emptySnap: GameSnapshot = {
 
 const diningRooms = allRooms().filter((room) => room.type === "DINING");
 
-const archiveRoom = allRooms().find((room) => room.id === "F5-508");
+const specialRooms = allRooms().filter((r) => r.id === "F5-508" || r.id === "F1-MEMORY");
+const shortcuts = [...specialRooms, ...diningRooms];
 
 function enterRoom(engine: Engine, id: string | null) {
-  const room = id === archiveRoom?.id
-    ? archiveRoom
-    : diningRooms.find((item) => item.id === id);
+  const room = shortcuts.find((r) => r.id === id);
   if (!room) return false;
   if (engine.snapshot().mode !== "walk") engine.setMode("walk");
   engine.teleportTo(room.floor, cx(room), cy(room));
@@ -47,9 +47,10 @@ function enterRoom(engine: Engine, id: string | null) {
 
 export function HospitalApp() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<Engine | null>(null);
+  const engineRef = useRef<SceneEngine | null>(null);
   const [snap, setSnap] = useState<GameSnapshot>(emptySnap);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [lighting, setLighting] = useState<Lighting>("natural");
   const [climateOpen, setClimateOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [townOpen, setTownOpen] = useState(false);
@@ -67,7 +68,7 @@ export function HospitalApp() {
     const canvas =
       (document.getElementById("h6") as HTMLCanvasElement | null) ?? canvasRef.current;
     if (!canvas) return;
-    let eng: Engine | null = null;
+    let eng: SceneEngine | null = null;
     let cancelled = false;
     void import("@/game/engine")
       .then((m) => m.mountEngine)
@@ -237,14 +238,16 @@ export function HospitalApp() {
             <label className="floor-picker">
               <span aria-hidden>{snap.floor}</span><ChevronDown size={15} aria-hidden />
               <select
-                value={archiveRoom && snap.roomId === archiveRoom.id ? archiveRoom.id : snap.floor}
+                value={shortcuts.find((r) => r.id === snap.roomId)?.id ?? snap.floor}
                 aria-label="Этаж или помещение"
                 onChange={(e) => {
                   const engine = engineRef.current;
                   if (engine && !enterRoom(engine, e.target.value)) engine.setFloor(e.target.value as FloorId);
                 }}
               >
-                {archiveRoom && <option value={archiveRoom.id}>{archiveRoom.id} · {archiveRoom.name}</option>}
+                {specialRooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.id} · {r.name}</option>
+                ))}
                 <optgroup label="Столовые">
                   {diningRooms.map((r) => (
                     <option key={r.id} value={r.id}>{r.floor} · {r.name}</option>
@@ -272,6 +275,11 @@ export function HospitalApp() {
           </nav>
           {climateOpen && (
             <ClimateSheet
+              lighting={lighting}
+              onLighting={(id) => {
+                engineRef.current?.setLighting(id);
+                setLighting(id);
+              }}
               phase={snap.phase}
               season={snap.season}
               weather={snap.weather}
@@ -520,6 +528,8 @@ function TopBar({
 }
 
 function ClimateSheet({
+  lighting,
+  onLighting,
   phase,
   season,
   weather,
@@ -527,6 +537,8 @@ function ClimateSheet({
   onSeason,
   onWeather,
 }: {
+  lighting: Lighting;
+  onLighting: (id: Lighting) => void;
   phase: GameSnapshot["phase"];
   season: GameSnapshot["season"];
   weather: GameSnapshot["weather"];
@@ -546,6 +558,7 @@ function ClimateSheet({
         <button
           key={item.id}
           type="button"
+          aria-pressed={current === item.id}
           onClick={() => pick(item.id)}
           className={
             "h-9 rounded-sm px-2.5 text-xs " +
@@ -559,6 +572,10 @@ function ClimateSheet({
   );
   return (
     <div className="climate-panel absolute left-3 right-3 top-28 z-20 flex max-w-xl flex-col gap-2 rounded-md border border-border bg-bg/90 p-3 shadow-lg backdrop-blur-sm md:left-auto md:right-4 md:top-16">
+      {row("Свет", [
+        { id: "natural", label: "А · Натуральный" },
+        { id: "thriller", label: "Б · Триллер" },
+      ], lighting, (id) => onLighting(id as Lighting))}
       {row("Сутки", PHASES, phase, (id) => onPhase(id as GameSnapshot["phase"]))}
       {row("Сезон", SEASONS, season, (id) => onSeason(id as GameSnapshot["season"]))}
       {row("Небо", WEATHERS, weather, (id) => onWeather(id as GameSnapshot["weather"]))}
