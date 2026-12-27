@@ -1,5 +1,5 @@
 import { FLOOR_LABEL, MAIN_D, MAIN_W, TYPE_COLOR } from "@/game/constants";
-import { corridorsOn, doorEdge, portalsOn, roomsOn, wallsOn } from "@/game/layout";
+import { corridorsOn, doorEdge, portalsOn, roomsOn, walkables, wallsOn } from "@/game/layout";
 import { PASSAGES } from "@/game/town";
 import type { FloorId, RoomDef } from "@/game/types";
 import { fullVis, type LayerVis } from "@/components/LayerStrip";
@@ -47,12 +47,20 @@ export function FloorDrawnPlan({
   const walls = wallsOn(floor);
   const ports = portalsOn(floor);
 
+  // Fit wings, the approach to F1 and the gate as well as the main building.
+  const bounds = walkables(floor);
+  const left = Math.min(0, ...bounds.map(b => sx(b.x0) - 4));
+  const top = Math.min(0, ...bounds.map(b => sy(b.y1) - 4));
+  const width = Math.max(VB_W, ...bounds.map(b => sx(b.x1) + 4)) - left;
+  const height = Math.max(VB_H, ...bounds.map(b => sy(b.y0) + 4)) - top;
+  const labels = layers.labels.on ? layers.labels.opacity : 0;
+
   const grid: number[] = [];
   for (let i = -48; i <= 48; i += 6) grid.push(i);
 
   return (
     <svg
-      viewBox={`0 0 ${VB_W} ${VB_H}`}
+      viewBox={`${left} ${top} ${width} ${height}`}
       width="100%"
       height="100%"
       className="absolute inset-0 h-full w-full"
@@ -74,7 +82,7 @@ export function FloorDrawnPlan({
           </feMerge>
         </filter>
       </defs>
-      <rect width={VB_W} height={VB_H} fill="#0b0c0a" />
+      <rect x={left} y={top} width={width} height={height} fill="#0b0c0a" />
       <rect x={PAD} y={PAD} width={MAIN_W} height={MAIN_D} fill="#10120f" stroke="#2a2d28" strokeWidth="0.35" />
 
       <g opacity="0.35">
@@ -111,7 +119,7 @@ export function FloorDrawnPlan({
       {layers.rooms.on && (
         <g opacity={layers.rooms.opacity}>
           {rest.map((r) => (
-            <RoomGlyph key={r.id} r={r} floor={floor} labels={layers.labels.on} />
+            <RoomGlyph key={r.id} r={r} floor={floor} labels={labels} />
           ))}
         </g>
       )}
@@ -120,7 +128,7 @@ export function FloorDrawnPlan({
         <g opacity={layers.core.opacity}>
           {core.map((r) => (
             <g key={r.id}>
-              <RoomGlyph r={r} floor={floor} labels={layers.labels.on} />
+              <RoomGlyph r={r} floor={floor} labels={labels} />
               <StairMark x={sx((r.x0 + r.x1) / 2)} y={sy((r.y0 + r.y1) / 2)} />
             </g>
           ))}
@@ -203,7 +211,7 @@ export function FloorDrawnPlan({
   );
 }
 
-function RoomGlyph({ r, floor, labels }: { r: RoomDef; floor: FloorId; labels: boolean }) {
+function RoomGlyph({ r, floor, labels }: { r: RoomDef; floor: FloorId; labels: number }) {
   const w = Math.max(0.2, r.x1 - r.x0);
   const h = Math.max(0.2, r.y1 - r.y0);
   const cx = sx((r.x0 + r.x1) / 2);
@@ -211,8 +219,9 @@ function RoomGlyph({ r, floor, labels }: { r: RoomDef; floor: FloorId; labels: b
   return (
     <g>
       <rect x={sx(r.x0)} y={sy(r.y1)} width={w} height={h} fill={TYPE_COLOR[r.type]} fillOpacity="0.55" />
-      {labels && w > 5 && h > 2.4 && (
+      {labels > 0 && w > 5 && h > 2.4 && (
         <text
+          opacity={labels}
           x={cx}
           y={cy + 0.35}
           textAnchor="middle"
@@ -226,8 +235,9 @@ function RoomGlyph({ r, floor, labels }: { r: RoomDef; floor: FloorId; labels: b
           {r.name.length > 18 ? r.id.replace(`${floor}-`, "") : r.name}
         </text>
       )}
-      {labels && w > 3 && h > 1.6 && w <= 5 && (
+      {labels > 0 && w > 3 && h > 1.6 && w <= 5 && (
         <text
+          opacity={labels}
           x={cx}
           y={cy + 0.3}
           textAnchor="middle"
