@@ -1,3 +1,4 @@
+import {startFor,places,placeAt,rampHeight} from "./storyPlaces";
 import * as THREE from "three";
 import {
   CC_FIXED_DT,
@@ -323,7 +324,7 @@ export function mountEngine(
   }
 
   function applyCamera() {
-    const zUp = FLOOR_Z[floor] + EYE;
+    const zUp = FLOOR_Z[floor] + EYE + (floor==="F1"?rampHeight(x,y):0);
     if (mode === "shot") {
       const s = SHOT_BY_ID[shotId];
       camera.fov = s.fov;
@@ -361,9 +362,11 @@ export function mountEngine(
   }
 
   function tryMove(nx: number, ny: number) {
+    const outsideBefore=isOutside(floor,x,y);
     const moved = moveCharacter(floor, x, y, nx - x, ny - y);
     x = moved.x;
     y = moved.y;
+    if(outsideBefore!==isOutside(floor,x,y))syncVis();
   }
 
   function walkPhysics(dt: number) {
@@ -411,7 +414,7 @@ export function mountEngine(
   function step(now: number) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (canvas.dataset.mapOpen || (document.hidden && !phone)) {
+    if (canvas.dataset.paused === "true" || canvas.dataset.mapOpen || (document.hidden && !phone)) {
       raf = requestAnimationFrame(step);
       return;
     }
@@ -468,11 +471,13 @@ export function mountEngine(
     dome.tick(drawDt);
     world.tick(drawDt, camera.position);
     renderer.render(scene, camera);
+    if(floor==="F2"&&canvas.dataset.ward!==world.interior.userData.ward)
+      canvas.dataset.ward=world.interior.userData.ward;
     raf = requestAnimationFrame(step);
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (canvas.dataset.mapOpen) return;
+    if (canvas.dataset.paused === "true" || canvas.dataset.mapOpen) return;
     keys.add(e.code);
     if ((e.code === "KeyE" || e.code === "KeyQ") && mode === "walk") {
       const cores = coreRooms(floor);
@@ -680,11 +685,12 @@ export function mountEngine(
   function snapshot(): GameSnapshot {
     const room = roomAt(floor, x, y);
     const cor = corridorAt(floor, x, y);
+    const location=placeAt(floor,x,y);
     return {
       mode,
       floor,
       roomId: room?.id ?? cor?.id ?? null,
-      roomName: room?.name ?? cor?.name ?? (floor === "R" ? "Кровля" : "Территория"),
+      roomName: location?places[location].title:room?.id==="F5-WW2"?"Столовая персонала":room?.name ?? cor?.name ?? (floor === "R" ? "Кровля" : "Территория"),
       x,
       y,
       z: FLOOR_Z[floor],
@@ -726,6 +732,8 @@ export function mountEngine(
     floor = f;
     x = bx;
     y = by;
+    const entry=startFor(f,bx,by);
+    if(entry){ x=entry.x; y=entry.y; pitch=entry.pitch; yaw=entry.yaw; }
     const room = roomAt(f, bx, by);
     if (room?.id === "F1-MEMORY" && bx === cx(room) && by === cy(room)) {
       y = cy(room) + .62;
@@ -743,6 +751,10 @@ export function mountEngine(
       y = room.y0 + 1.45;
       yaw = 0;
       pitch = -0.12;
+    } else if (room && bx===cx(room) && by===cy(room)) {
+      if (room.id==="F1-127" || room.id==="F1-128") {
+        y=room.y1-1.55; yaw=Math.PI; pitch=-.14;
+      } else if(room.id==="F2-TOMA"){y=room.y1-.7;pitch=-.28;yaw=Math.PI-.65}
     }
     if (mode === "title") mode = "walk";
     syncVis();
