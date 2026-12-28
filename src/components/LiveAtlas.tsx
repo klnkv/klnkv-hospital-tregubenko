@@ -73,6 +73,7 @@ export default function LiveAtlas({
           <small>LAST RESORT TOWN　/　BOILER ROOM LIVE</small>
           <h1>Карта площадок</h1>
         </div>
+        <button onClick={()=>location.assign("/live/?atlas=city")}>Атлас</button>
         <button onClick={onBack}>← Галерея</button>
       </header>
       <div className="la-work">

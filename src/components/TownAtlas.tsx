@@ -138,6 +138,7 @@ export function TownAtlas({
     <div className="map-sheet town-sheet" role="dialog" aria-label="Карта города">
       <header className="map-header">
         <h2>Карта города</h2>
+        <a className="map-key" href={"/live/?atlas=city&site="+loc.id}>Атлас</a>
         <button type="button" className="map-key list-key"
           aria-expanded={listOpen} aria-controls="town-list" onClick={() => setListOpen(v => !v)}>
           <List size={18} aria-hidden />{listOpen ? "К карте" : "Объекты"}
@@ -157,6 +158,7 @@ export function TownAtlas({
               className="h-10 flex-1 rounded-md border border-border bg-bg px-3 text-sm text-fg outline-none"
             />
           </div>
+          <a href="/live/?atlas=section" className="block px-3 py-2 text-sm text-accent">↓ Львівська брама · Разрез и 3D →</a>
           <div className="flex gap-1 overflow-x-auto px-3 py-2">
             {DISTRICTS.map((d) => (
               <button

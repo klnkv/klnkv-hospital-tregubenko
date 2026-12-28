@@ -15,6 +15,15 @@ export default defineConfig({
       name: "live-location-pack",
       apply: "build",
       writeBundle() {
+        for (const entry of [
+          "maps/atlas.svg",
+          "maps/brama.svg",
+          "sets/brama",
+        ]) {
+          cpSync(path("./public/" + entry), path("./dist-live/" + entry), {
+            recursive: true,
+          });
+        }
         renameSync(
           path("./dist-live/live.html"),
           path("./dist-live/index.html"),

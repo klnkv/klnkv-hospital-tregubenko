@@ -160,6 +160,7 @@ export default function SetBrowser({
             </div>
             {!liveOnly && <button onClick={onExit}>В игру ›</button>}
           </header>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8,paddingBottom:14}}><button onClick={()=>location.assign("/live/?atlas=city")}>Все адреса →</button><button onClick={()=>location.assign("/live/?atlas=brama")}>↓ Львівська брама · 3D</button></div>
           <section className="lr-live" aria-label="Boiler Room Live">
             <div className="lr-live-title">
               <h2>
