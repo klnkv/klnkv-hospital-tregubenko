@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { loadStudio, studioRenderer, type Studio } from "../game/studio";
 import { BRAMA_VIEWS } from "../game/bramaViews";
 import { disposeSet } from "../game/setKit";
 import { publicUrl } from "../game/constants";
@@ -8,7 +9,14 @@ export const bramaFrame = (i: number) =>
   publicUrl("sets/brama/frame" + i + ".webp");
 type Mode = "wait" | "model" | "poster";
 
-export function BramaViewer({ view }: { view: number }) {
+export function BramaViewer({
+  view,
+  studio,
+}: {
+  view: number;
+  studio?: Studio;
+}) {
+  const views = studio?.shots ?? BRAMA_VIEWS;
   const stage = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("wait");
   const actions = useRef({ aim: (_i: number) => {}, zoom: (_n: number) => {} });
@@ -33,9 +41,15 @@ export function BramaViewer({ view }: { view: number }) {
       ready = false;
     let renderer: T.WebGLRenderer | undefined;
     let root: T.Group | undefined;
-    const scene = new T.Scene();
+    let scene = new T.Scene();
+    let release: (() => void) | undefined;
     scene.background = new T.Color(0x08080d);
-    const camera = new T.PerspectiveCamera(72, 1, 0.01, 100);
+    const camera = new T.PerspectiveCamera(
+      72,
+      1,
+      studio ? 0.018 : 0.01,
+      studio ? 300 : 100,
+    );
     camera.rotation.order = "YXZ";
     function lost() {
       if (!gone) {
@@ -71,7 +85,7 @@ export function BramaViewer({ view }: { view: number }) {
       draw();
     };
     const aim = (i: number) => {
-      const cam = BRAMA_VIEWS[i];
+      const cam = views[i];
       camera.position.set(...cam.eye);
       camera.lookAt(...cam.target);
       camera.fov = cam.fov;
@@ -127,44 +141,66 @@ export function BramaViewer({ view }: { view: number }) {
     canvas.addEventListener("dblclick", () => aim(requested.current));
     canvas.setAttribute(
       "aria-label",
-      "3D-модель зала. Поворачивайте пальцем или мышью.",
+      "3D-сцена. Поворачивайте пальцем или мышью.",
     );
-    import("../game/bramaModel")
-      .then(({ buildBrama }) => {
+    async function launch() {
+      if (studio) {
+        const value = await loadStudio(studio);
+        if (gone) {
+          value.dispose();
+          return;
+        }
+        release = value.dispose;
+        scene = value.scene;
+        renderer = studioRenderer(canvas);
+        if (studio.mono) canvas.style.filter = "grayscale(1)";
+      } else {
+        const { buildBrama } = await import("../game/bramaModel");
         if (gone) return;
-        renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
+        renderer = new T.WebGLRenderer({
+          canvas,
+          context: context!,
+          antialias: true,
+        });
         renderer.toneMapping = T.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1;
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.debug.onShaderError = lost;
         root = buildBrama();
         scene.add(root);
-        el.appendChild(canvas);
-        actions.current = { aim, zoom };
-        ready = true;
-        observer.observe(el);
-        resize();
-        aim(requested.current);
-      })
-      .catch(lost);
+      }
+      renderer.debug.onShaderError = lost;
+      el.appendChild(canvas);
+      actions.current = { aim, zoom };
+      ready = true;
+      observer.observe(el);
+      resize();
+      aim(requested.current);
+    }
+    launch().catch(lost);
     return () => {
       gone = true;
       cancelAnimationFrame(dirty);
       observer.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.remove();
+      release?.();
       if (root) disposeSet(root);
       renderer?.dispose();
       renderer?.forceContextLoss();
     };
-  }, []);
+  }, [studio]);
   return (
     <div className="ba-stage" data-mode={mode}>
       {mode !== "model" && (
         <img
           className="ba-poster"
-          alt={"Львівська брама · " + BRAMA_VIEWS[view].name}
-          src={bramaFrame(view)}
+          alt={(studio?.title ?? "Львівська брама") + " · " + views[view].name}
+          src={
+            studio
+              ? publicUrl("studio/" + studio.id + "-" + (view + 1) + ".webp")
+              : bramaFrame(view)
+          }
         />
       )}
       <div ref={stage} className="ba-canvas" hidden={mode === "poster"} />

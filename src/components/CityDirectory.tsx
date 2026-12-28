@@ -1,3 +1,4 @@
+import {studios} from "../game/studio";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanZoom } from "./usePanZoom";
 import { TownGeometry } from "./TownGeometry";
@@ -323,6 +324,7 @@ export default function CityDirectory() {
       : [];
   const selected = point.town,
     venue = point.venue;
+  const localScene=studios.find(s=>room?s.room===room.id:!point.i && (s.key===selected.id||selected.id===2&&s.id==="F1-DINING"));
   const list = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   function choose(p: TownPoint, r?: Indoor) {
@@ -394,6 +396,7 @@ export default function CityDirectory() {
                 {room.id}
                 {room.scene ? "　·　Декорация «" + room.scene.title + "»" : ""}
               </p>
+              {localScene&&<a className="ca-line" href={"?atlas=studio&scene="+localScene.id}>Разрез и три камеры →</a>}
               {room.walkable && (
                 <a className="ca-go" href={"/?room=" + room.id}>
                   Войти в 3D　→
@@ -440,6 +443,9 @@ export default function CityDirectory() {
                 <p>{selected.blurb}</p>
               )}
               <div className="ca-jumps">
+                {venue&&<a href={"?atlas=studio&scene="+venue.code}>{venue.code} · Три камеры →</a>}
+                {localScene&&<a href={"?atlas=studio&scene="+localScene.id}>Разрез объекта →</a>}
+                {selected.id===1&&<a href="?atlas=studio&scene=F1-SOUTH">3D-сцены больницы →</a>}
                 {selected.id === 1 && (
                   <button className="ca-go" onClick={() => inside("F1-C0")}>
                     План этажей →
@@ -494,6 +500,7 @@ export default function CityDirectory() {
               →
             </a>
           )}
+          {scope==="all"&&!q&&<a className="ca-entry ca-underground" href="?atlas=studio"><b>3D</b><span>Все разрезы<em>Три точки камеры на сцену</em></span>→</a>}
           {locationList.map((p) => (
             <button
               className="ca-entry"

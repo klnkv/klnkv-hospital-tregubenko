@@ -213,6 +213,7 @@ export default function LiveAtlas({
               )}
             </div>
             <div className="la-model">
+              <a style={{display:"block",color:"#9ee3cd",padding:"5px 0 10px",fontWeight:600}} href={"/live/?atlas=studio&scene="+active.code}>Разрез и три камеры →</a>
               <b>{active.measurement}</b>
               <p>{active.landmark}</p>
             </div>

@@ -101,6 +101,8 @@ export const TYPE_LABEL: Record<RoomType, string> = {
 export function publicUrl(path: string): string {
   const base = import.meta.env.BASE_URL ?? "/";
   const trimmed = path.replace(/^\//, "");
+  // The standalone /live/ viewer shares these authored assets with the town at /.
+  if (typeof location !== "undefined" && location.pathname.startsWith("/live/") && /^(?:materials\/|f5-508\/|dining\/|memory\/|sets\/room12\.glb)/.test(trimmed)) return "/"+trimmed;
   return `${base}${trimmed}`;
 }
 

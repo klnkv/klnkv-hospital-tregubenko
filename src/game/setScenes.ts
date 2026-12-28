@@ -221,11 +221,11 @@ async function dining(staff: boolean) {
     g.receiveShadow = true;
     model.add(g);
   }
-  const floor = new T.Mesh(
-    new T.BoxGeometry(12.8, 0.04, 10.2),
-    look.get("parquet")!,
+  const floor = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    look.get("parquet")!, 1,
   );
-  floor.position.y = -0.005;
+  floor.setMatrixAt(0,new T.Matrix4().makeScale(12.8,0.04,10.2).setPosition(0,-0.005,0));
   floor.receiveShadow = true;
   model.add(floor);
   const l = new T.PointLight(staff ? 0xe3f3ff : 0xffefd5, 8, 13, 2);
