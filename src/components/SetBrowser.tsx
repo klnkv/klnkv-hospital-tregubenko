@@ -12,10 +12,11 @@ const options: Record<string, [string, string]> = {
 };
 type Props = {
   initial: string;
+  fromAtlas?: boolean;
   onExit: () => void;
   onWalk: (room: string) => void;
 };
-export default function SetBrowser({ initial, onExit, onWalk }: Props) {
+export default function SetBrowser({ initial, fromAtlas, onExit, onWalk }: Props) {
   const [key, setKey] = useState(initial),
     [msg, setMsg] = useState(""),
     [alt, toggle] = useState(false);
@@ -59,8 +60,8 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
-        if (info) pick("");
-        else onExit();
+        if (fromAtlas || !info) onExit();
+        else pick("");
       }
       if (info && e.code === "ArrowLeft") next(-1);
       if (info && e.code === "ArrowRight") next(1);
@@ -98,7 +99,7 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
               <small>LAST RESORT TOWN</small>
               <h1>Декорации</h1>
             </div>
-            <button onClick={onExit}>В игру ›</button>
+            <button onClick={onExit}>{fromAtlas ? "← Атлас" : "В игру ›"}</button>
           </header>
           <div className="lr-grid">
             <section>
@@ -129,7 +130,7 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
       ) : (
         <div className="lr-stage">
           <header>
-            <button onClick={() => pick("")}>← Все</button>
+            <button onClick={fromAtlas ? onExit : () => pick("")}>{fromAtlas ? "← Атлас" : "← Все"}</button>
             <div>
               <small>{info.area}</small>
               <h1>{info.title}</h1>
