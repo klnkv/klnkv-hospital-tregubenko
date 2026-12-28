@@ -11,8 +11,10 @@ import { buildTownSet } from "./townSets";
 import { ids, titles, type SiteId } from "./townStudyMap";
 import { episodeSet, type StoryId } from "./episodeSets";
 import { surface, finishMaterial, type Point } from "./setKit";
+import { expansionIds, isExpansionId, expansionCameras, type ExpansionId } from "./cityCoverage";
+import { locById } from "./town";
 
-export type SetKey = StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId | 30 | 15 | 9 | 26;
+export type SetKey = StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId | ExpansionId | 30 | 15 | 9 | 26;
 export type SceneInfo = {
   key: SetKey;
   title: string;
@@ -109,6 +111,12 @@ export const scenes: SceneInfo[] = [
     ],
   })),
   ...riverScenes,
+  ...expansionIds.map((id): SceneInfo => ({
+    key: id,
+    title: locById(id)!.name,
+    area: "Город / " + String(id).padStart(2, "0") + " · эскиз",
+    ...expansionCameras[id],
+  })),
   ...ids.map((id): SceneInfo => ({
     key: id,
     title: titles[id],
@@ -243,6 +251,7 @@ async function dining(staff: boolean) {
 export async function loadSet(key: SetKey) {
   if (typeof key === "number") {
     if (key === 30 || key === 15 || key === 9 || key === 26) return buildRiver(key);
+    if (isExpansionId(key)) return (await import("./cityExpansion")).buildExpansion(key);
     const set = buildTownSet(key);
     set.traverse((obj) => {
       if (
