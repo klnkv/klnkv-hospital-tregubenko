@@ -204,7 +204,7 @@ export function HospitalApp() {
         <span>Палата №12 · модель не загрузилась</span>
       </div>}
       {sets!==null && <Suspense fallback={<div className="fixed inset-0 z-[120] grid place-items-center bg-bg">Загрузка…</div>}>
-        <SetBrowser initial={sets} onExit={()=>setSets(null)} onWalk={id=>{
+        <SetBrowser initial={sets} fromAtlas={townOpen} onExit={()=>setSets(null)} onWalk={id=>{
           const target=placeKeys.find(k=>k===id);
           const p=target?places[target]:null;
           const room=p?{floor:p.floor,x0:p.x+p.eye[0],x1:p.x+p.eye[0],y0:p.y-p.eye[1],y1:p.y-p.eye[1]}:rooms.find(r=>r.id===id);
