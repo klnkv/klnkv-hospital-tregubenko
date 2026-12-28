@@ -319,3 +319,11 @@
     flex-shrink: 0;
   }
 }
+.lr-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #090a0b;
+}

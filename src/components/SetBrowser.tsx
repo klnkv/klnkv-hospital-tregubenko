@@ -29,11 +29,13 @@ export default function SetBrowser({
   const scenes = liveOnly ? liveScenes : townScenes;
   const [key, setKey] = useState(initial),
     [msg, setMsg] = useState(""),
+    [previewKey, setPreviewKey] = useState(""),
     [alt, toggle] = useState(false);
   const stage = useRef<HTMLDivElement>(null),
     engine = useRef<ReturnType<typeof viewSet> | null>(null);
   const index = scenes.findIndex((s) => String(s.key) === key),
     info = scenes[index];
+  const preview = isLive(key) && previewKey === key;
   const city = info && typeof info.key === "number";
   const action = isRiver(info?.key)
     ? undefined
@@ -41,6 +43,7 @@ export default function SetBrowser({
       ? ["Изнутри · 360°", "Общий вид"]
       : options[key];
   const pick = (id: string) => {
+    setPreviewKey("");
     toggle(false);
     setKey(id);
   };
@@ -51,8 +54,13 @@ export default function SetBrowser({
     setMsg("Загрузка…");
     let mounted = true;
     const fail = () => {
-      if (mounted)
+      if (!mounted) return;
+      if (isLive(info.key)) {
+        setMsg("");
+        setPreviewKey(info.key);
+      } else {
         setMsg("Сцену не удалось открыть. Проверьте поддержку WebGL 2.");
+      }
     };
     try {
       const v = viewSet(stage.current, info);
@@ -168,7 +176,11 @@ export default function SetBrowser({
               <small>{info.area}</small>
               <h1>{info.title}</h1>
             </div>
-            <button onClick={() => engine.current?.reset()}>Сброс</button>
+            {preview ? (
+              <small>Кадр</small>
+            ) : (
+              <button onClick={() => engine.current?.reset()}>Сброс</button>
+            )}
           </header>
           <div className="lr-field">
             <div
@@ -178,29 +190,37 @@ export default function SetBrowser({
               data-colour={isLive(key) && liveSets[key].colour}
             />
             {msg && <div className="lr-message">{msg}</div>}
-            <div className="lr-controls">
-              {info.marks?.map(([name, v]) => (
-                <button
-                  key={name}
-                  disabled={!!msg}
-                  onClick={() => engine.current?.focus(name, v)}
-                >
-                  {name}
-                </button>
-              ))}
-              {action && (
-                <button
-                  className="lr-primary"
-                  disabled={!!msg}
-                  onClick={() => {
-                    engine.current?.toggle(!alt);
-                    toggle(!alt);
-                  }}
-                >
-                  {action[alt ? 1 : 0]}
-                </button>
-              )}
-            </div>
+            {preview ? (
+              <img
+                className="lr-still"
+                src={publicUrl("sets/live/" + key + ".webp")}
+                alt={info.title}
+              />
+            ) : (
+              <div className="lr-controls">
+                {info.marks?.map(([name, v]) => (
+                  <button
+                    key={name}
+                    disabled={!!msg}
+                    onClick={() => engine.current?.focus(name, v)}
+                  >
+                    {name}
+                  </button>
+                ))}
+                {action && (
+                  <button
+                    className="lr-primary"
+                    disabled={!!msg}
+                    onClick={() => {
+                      engine.current?.toggle(!alt);
+                      toggle(!alt);
+                    }}
+                  >
+                    {action[alt ? 1 : 0]}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <footer>
             <button aria-label="Предыдущая" onClick={() => next(-1)}>
@@ -209,9 +229,15 @@ export default function SetBrowser({
             <div>
               <small>
                 {index + 1} / {scenes.length}　{" "}
-                {city && !isRiver(info.key) && !alt ? "3D" : "360°"}{" "}
+                {preview
+                  ? "Превью"
+                  : city && !isRiver(info.key) && !alt
+                    ? "3D"
+                    : "360°"}{" "}
               </small>
-              <span>Потяните для поворота</span>
+              <span>
+                {preview ? "Для 360° нужен WebGL 2" : "Потяните для поворота"}
+              </span>
             </div>
             {!city && !isLive(key) && (
               <button disabled={!!msg} onClick={() => onWalk(key)}>
