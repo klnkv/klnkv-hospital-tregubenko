@@ -1,18 +1,8 @@
-import { kit, type Point } from "./setKit";
+import { kit } from "./setKit";
 import type { ExpansionId } from "./cityCoverage";
 
 // Concept geometry only: local metres, not survey data or locked shooting plans.
 // Each call creates exactly one set; the existing viewer owns disposal.
-export const expansionCameras: Record<ExpansionId, { eye: Point; aim: Point }> = {
-  7: { eye: [0, 1.65, 9], aim: [-5, 3, -7] },
-  8: { eye: [2, 1.65, 10], aim: [-3, 2, -7] },
-  10: { eye: [0, 1.65, 10], aim: [0, 2.8, -7] },
-  17: { eye: [0, 3.05, 13], aim: [0, 3, -10] },
-  18: { eye: [3.5, 3.05, 10], aim: [1, 3, -10] },
-  19: { eye: [0, 1.65, 10], aim: [-5, 2, -7] },
-  25: { eye: [0, 1.65, 8], aim: [-6, 0.3, -8] },
-};
-
 export function buildExpansion(id: ExpansionId) {
   const k = kit(), { box: b, tube: c, ball: sphere } = k;
   const stone = 0x898984, iron = 0x5b6263, asphalt = 0x505252, glass = 0x495759;
