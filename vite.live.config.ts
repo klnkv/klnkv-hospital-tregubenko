@@ -19,6 +19,10 @@ export default defineConfig({
           path("./dist-live/live.html"),
           path("./dist-live/index.html"),
         );
+        cpSync(
+          path("./public/maps/town.jpg"),
+          path("./dist-live/maps/town.jpg"),
+        );
         cpSync(path("./public/sets/live"), path("./dist-live/sets/live"), {
           recursive: true,
         });

@@ -1,3 +1,6 @@
+import LiveAtlas from "./LiveAtlas";
+import { siteFromCode, siteFor } from "@/game/liveSites";
+import type { LiveKey } from "@/game/liveLocations";
 import { publicUrl } from "@/game/constants";
 import { isLive, liveLabel, liveLocations } from "@/game/liveLocations";
 import { liveSets } from "@/game/liveSets";
@@ -27,6 +30,12 @@ export default function SetBrowser({
   liveOnly = false,
 }: Props) {
   const scenes = liveOnly ? liveScenes : townScenes;
+  const [mapKey, setMapKey] = useState<LiveKey | null>(() =>
+    liveOnly && !initial
+      ? (siteFromCode(new URLSearchParams(location.search).get("map"))?.key ??
+        null)
+      : null,
+  );
   const [key, setKey] = useState(initial),
     [msg, setMsg] = useState(""),
     [previewKey, setPreviewKey] = useState(""),
@@ -36,6 +45,20 @@ export default function SetBrowser({
   const index = scenes.findIndex((s) => String(s.key) === key),
     info = scenes[index];
   const preview = isLive(key) && previewKey === key;
+  const listing = useRef<HTMLDivElement>(null);
+  const viewMode = info ? "scene" : mapKey ? "atlas" : "gallery";
+  useEffect(() => {
+    if (listing.current) listing.current.scrollTop = 0;
+  }, [viewMode]);
+  useEffect(() => {
+    if (!liveOnly || !location.protocol.startsWith("http")) return;
+    const url = new URL(location.href);
+    url.searchParams.delete("sets");
+    url.searchParams.delete("map");
+    if (isLive(key)) url.searchParams.set("sets", key);
+    else if (mapKey) url.searchParams.set("map", siteFor(mapKey).code);
+    if (url.href !== location.href) history.replaceState(null, "", url);
+  }, [liveOnly, key, mapKey]);
   const city = info && typeof info.key === "number";
   const action = isRiver(info?.key)
     ? undefined
@@ -46,6 +69,10 @@ export default function SetBrowser({
     setPreviewKey("");
     toggle(false);
     setKey(id);
+  };
+  const locate = (id: LiveKey | null) => {
+    pick("");
+    setMapKey(id);
   };
   const next = (d: number) =>
     pick(String(scenes[(index + d + scenes.length) % scenes.length].key));
@@ -82,7 +109,9 @@ export default function SetBrowser({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
-        if (info) pick("");
+        if (info && mapKey && isLive(key)) locate(key);
+        else if (info) pick("");
+        else if (mapKey) locate(null);
         else onExit();
       }
       if (info && e.code === "ArrowLeft") next(-1);
@@ -110,11 +139,19 @@ export default function SetBrowser({
   return (
     <div
       className="lr-index"
+      ref={listing}
       role="dialog"
       aria-label="Декорации Last Resort"
       aria-modal="true"
     >
-      {!info ? (
+      {!info && mapKey ? (
+        <LiveAtlas
+          selected={mapKey}
+          onSelect={locate}
+          onOpen={pick}
+          onBack={() => locate(null)}
+        />
+      ) : !info ? (
         <div className="lr-list">
           <header>
             <div>
@@ -124,10 +161,29 @@ export default function SetBrowser({
             {!liveOnly && <button onClick={onExit}>В игру ›</button>}
           </header>
           <section className="lr-live" aria-label="Boiler Room Live">
-            <h2>
-              {liveOnly ? "Локации" : "Boiler Room Live"}　·　
-              {liveScenes.length}　/　360°
-            </h2>
+            <div className="lr-live-title">
+              <h2>
+                {liveOnly ? "Локации" : "Boiler Room Live"}　·　
+                {liveScenes.length}　/　360°
+              </h2>
+              <button
+                className="la-map-button"
+                onClick={() => locate("live-pool")}
+              >
+                <svg
+                  width="19"
+                  height="18"
+                  viewBox="0 0 20 18"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M1 4L7 1.5L13 4L19 1.5V14L13 16.5L7 14L1 16.5Z M7 1.5V14 M13 4V16.5" />
+                </svg>
+                На карте
+              </button>
+            </div>
             <div className="lr-live-cards">
               {[...liveLocations].reverse().map(({ key, title }) => (
                 <button key={key} data-set={key} onClick={() => pick(key)}>
@@ -171,16 +227,25 @@ export default function SetBrowser({
       ) : (
         <div className="lr-stage">
           <header>
-            <button onClick={() => pick("")}>← Все</button>
+            <button
+              onClick={() => (mapKey && isLive(key) ? locate(key) : pick(""))}
+            >
+              {mapKey && isLive(key) ? "← Карта" : "← Все"}
+            </button>
             <div>
               <small>{info.area}</small>
               <h1>{info.title}</h1>
             </div>
-            {preview ? (
-              <small>Кадр</small>
-            ) : (
-              <button onClick={() => engine.current?.reset()}>Сброс</button>
-            )}
+            <div className="la-route">
+              {isLive(key) && !mapKey && (
+                <button onClick={() => locate(key)}>Карта</button>
+              )}
+              {preview ? (
+                <small>Кадр</small>
+              ) : (
+                <button onClick={() => engine.current?.reset()}>Сброс</button>
+              )}
+            </div>
           </header>
           <div className="lr-field">
             <div
