@@ -11,8 +11,7 @@ import { buildTownSet } from "./townSets";
 import { ids, titles, type SiteId } from "./townStudyMap";
 import { episodeSet, type StoryId } from "./episodeSets";
 import { surface, finishMaterial, type Point } from "./setKit";
-import { expansionIds, isExpansionId, type ExpansionId } from "./cityCoverage";
-import { expansionCameras } from "./cityExpansion";
+import { expansionIds, isExpansionId, expansionCameras, type ExpansionId } from "./cityCoverage";
 import { locById } from "./town";
 
 export type SetKey = StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId | ExpansionId | 30 | 15 | 9 | 26;
