@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { usePanZoom } from "./usePanZoom";
 import { publicUrl } from "@/game/constants";
-import { TOWN_MAP, TOWN_MAP_H, TOWN_MAP_W } from "@/game/town";
+import { TownGeometry, TownNumbers } from "./TownGeometry";
+import { TOWN_MAP_H, TOWN_MAP_W } from "@/game/town";
 import { liveSites, siteFor, type LiveSite } from "@/game/liveSites";
 import type { LiveKey } from "@/game/liveLocations";
 import { LivePlan } from "./LivePlans";
@@ -9,6 +10,7 @@ import "./liveAtlas.css";
 
 // The crop excludes the printed legend. Positions stay in the town poster's reference frame.
 const crop = { x: 241, y: 98, w: 1024, h: 748 };
+const hostIds = liveSites.map((s) => s.townId);
 function point(site: LiveSite) {
   return {
     x: site.town.x * TOWN_MAP_W - crop.x,
@@ -34,7 +36,7 @@ export default function LiveAtlas({
     contentW: crop.w,
     contentH: crop.h,
     minZoom: 1,
-    maxZoom: 6,
+    maxZoom: 30,
     initialZoom: 1,
   });
   const { view, pan, scale } = zoom;
@@ -63,6 +65,7 @@ export default function LiveAtlas({
   });
   const pinSize = Math.min(55, Math.max(34, 54 * scale));
   const img = publicUrl("sets/live/" + selected + ".webp");
+  const full = publicUrl("sets/live/4k/" + selected + ".webp");
   return (
     <section className="la" aria-label="Карта Boiler Room Live">
       <header className="la-head">
@@ -83,18 +86,23 @@ export default function LiveAtlas({
             onPointerCancel={zoom.onPointerCancel}
           >
             {view.w > 0 && (
-              <img
+              <svg
                 className="la-town"
-                src={TOWN_MAP}
-                alt="Карта Черноводдя"
-                draggable={false}
-                style={{
-                  width: TOWN_MAP_W * scale,
-                  height: TOWN_MAP_H * scale,
-                  left: pan.x - crop.x * scale,
-                  top: pan.y - crop.y * scale,
-                }}
-              />
+                width="100%"
+                height="100%"
+                role="img"
+                aria-label="Векторная карта Черноводдя"
+                viewBox={[
+                  crop.x - pan.x / scale,
+                  crop.y - pan.y / scale,
+                  view.w / scale,
+                  view.h / scale,
+                ].join(" ")}
+                preserveAspectRatio="none"
+              >
+                <TownGeometry id="live" />
+                <TownNumbers omit={hostIds} />
+              </svg>
             )}
           </div>
           {view.w > 0 &&
@@ -117,12 +125,21 @@ export default function LiveAtlas({
                 </button>
               );
             })}
-          <div className="la-mapkey">L01–L09　·　Вариант размещения</div>
+          <a
+            href={publicUrl("maps/live.svg")}
+            target="_blank"
+            rel="noopener"
+            className="la-mapkey"
+          >
+            Карта SVG ↗
+          </a>
           <div className="la-zoom">
             <button
               aria-label="Увеличить"
-              disabled={zoom.zoom >= 6}
-              onClick={() => focus(active, Math.min(zoom.zoom * 1.65, 6))}
+              disabled={zoom.zoom >= zoom.maxZoom}
+              onClick={() =>
+                focus(active, Math.min(zoom.zoom * 1.65, zoom.maxZoom))
+              }
             >
               +
             </button>
@@ -178,7 +195,20 @@ export default function LiveAtlas({
               {plan ? (
                 <LivePlan site={active} />
               ) : (
-                <img src={img} alt={active.title} />
+                <a
+                  className="la-still"
+                  aria-label="Открыть кадр 4K"
+                  href={full}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <img
+                    src={img}
+                    srcSet={img + " 1x, " + full + " 2x"}
+                    alt={active.title}
+                  />
+                  <span>4K ↗</span>
+                </a>
               )}
             </div>
             <div className="la-model">

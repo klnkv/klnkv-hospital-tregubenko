@@ -5,7 +5,7 @@ import { FLOOR_LABEL, FLOOR_ORDER, FLOOR_PLAN_IMG, TYPE_COLOR, TYPE_LABEL } from
 import type { Lighting } from "@/game/climate";
 import type { Engine, SceneEngine } from "@/game/engine";
 import { allRooms, cx, cy, roomsOn } from "@/game/layout";
-import { findPassage } from "@/game/town";
+import { locById,findPassage } from "@/game/town";
 import { SHOTS, type ShotId } from "@/game/shots";
 import type { FloorId, GameMode, GameSnapshot } from "@/game/types";
 import { TownAtlas } from "@/components/TownAtlas";
@@ -60,8 +60,9 @@ export function HospitalApp() {
   const [lighting, setLighting] = useState<Lighting>("natural");
   const [climateOpen, setClimateOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
-  const [townOpen, setTownOpen] = useState(false);
-  const [townFocus, setTownFocus] = useState<number | null>(null);
+  const [linkedTown]=useState(()=>typeof window==="undefined"?null:locById(Number(new URLSearchParams(location.search).get("town")))?.id??null);
+  const [townOpen, setTownOpen] = useState(linkedTown!==null);
+  const [townFocus, setTownFocus] = useState<number | null>(linkedTown);
   const [query, setQuery] = useState("");
   const [filterFloor, setFilterFloor] = useState<FloorId | "ALL">("F1");
   const [bootError, setBootError] = useState<string | null>(null);
@@ -221,7 +222,7 @@ export function HospitalApp() {
           const p=places[currentPlace];
           engineRef.current?.teleportTo(p.floor,p.exit[0],p.exit[1]);
         }}>{places[currentPlace].title} · {currentPlace==="service"?"Во двор":"В коридор"} ›</button>}
-      {bootError && (
+      {bootError && !townOpen && sets===null && (
         <button
           type="button"
           onClick={() => window.location.reload()}

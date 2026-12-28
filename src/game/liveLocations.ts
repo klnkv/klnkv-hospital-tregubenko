@@ -1,4 +1,4 @@
-// Atlas entries without municipal addresses. Keep the numbered poster and passages intact.
+// Scene metadata. Building and entrance assignments are in liveSites.ts.
 export const liveLocations = [
   {
     key: "live-room",

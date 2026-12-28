@@ -3,9 +3,9 @@ import { locById, DISTRICT_LABEL } from "./town";
 import { doorNumber } from "./catalog";
 import { roomsOn } from "./layout";
 
-// Proposals only. No new town IDs, coordinates, hospital passage keys or teleports.
-// The level/access directions are proposed. Dimensions refer to each local set.
-type Proposal = {
+// The approved placements reference existing buildings. No new town IDs or passage keys.
+// Access diagrams are schematic. Dimensions refer to each local set.
+type Placement = {
   townId: number;
   building: string;
   level: string;
@@ -21,7 +21,7 @@ export const plate = doorNumber(
   sanitaryRoom.floor,
   sanitaryRoom.slot,
 );
-const proposals: Record<LiveKey, Proposal> = {
+const placements: Record<LiveKey, Placement> = {
   "live-room": {
     townId: 3,
     building: "Дом в жилом квартале",
@@ -60,8 +60,7 @@ const proposals: Record<LiveKey, Proposal> = {
       plate +
       ".",
     measurement: "План F1 · " + sanitaryRoom.id,
-    landmark:
-      "Вход и помещение взяты из плана. Размещение пульта предложено для съёмки.",
+    landmark: "От главного входа до санузла №144 по плану первого этажа.",
   },
   "live-foil": {
     townId: 27,
@@ -116,7 +115,7 @@ const proposals: Record<LiveKey, Proposal> = {
 };
 
 export const liveSites = liveLocations.map(({ key, title }) => {
-  const site = proposals[key];
+  const site = placements[key];
   const town = locById(site.townId)!;
   return {
     ...site,

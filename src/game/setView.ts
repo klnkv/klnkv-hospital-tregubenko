@@ -66,7 +66,10 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
     sun.castShadow = !below;
     sun.position.set(-17, 12, -16);
     scene.background = new T.Color(below ? 0x050505 : 0xbcbcbc);
-    scene.fog = new T.FogExp2(below ? 0x101010 : 0xbcbcbc, below ? 0.065 : 0.023);
+    scene.fog = new T.FogExp2(
+      below ? 0x101010 : 0xbcbcbc,
+      below ? 0.065 : 0.023,
+    );
   }
   let orbit = !river && typeof info.key === "number",
     yaw = 0,
@@ -152,7 +155,12 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
       controls.maxDistance = dist * 2;
       controls.update();
     } else {
-      cam.fov = cam.aspect < 0.8 ? (info.key === "live-mesh" ? 96 : 84) : (live?.fov ?? 64);
+      cam.fov =
+        cam.aspect < 0.8
+          ? info.key === "live-mesh"
+            ? 96
+            : 84
+          : (live?.fov ?? 64);
       cam.updateProjectionMatrix();
       aim(info.aim);
       return;
@@ -160,9 +168,35 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
     cam.updateProjectionMatrix();
     render();
   }
+  // The detail ceiling is a UHD-sized pixel budget, not a promise of 4K on every screen.
+  let qualityTimer: number | undefined;
+  let detail = 1;
+  function renderAfterMove() {
+    if (!live) return;
+    clearTimeout(qualityTimer);
+    const motion = Math.min(1.6, detail);
+    if (renderer.getPixelRatio() !== motion) renderer.setPixelRatio(motion);
+    qualityTimer = window.setTimeout(() => {
+      if (!gone && renderer.getPixelRatio() !== detail) {
+        renderer.setPixelRatio(detail);
+        draw();
+      }
+    }, 260);
+  }
   function resize() {
     const w = Math.max(1, stage.clientWidth),
       h = Math.max(1, stage.clientHeight);
+    if (live) {
+      const limit = renderer.capabilities.maxTextureSize;
+      detail = Math.min(
+        3,
+        window.devicePixelRatio || 1,
+        Math.sqrt((3840 * 2160) / (w * h)),
+        limit / Math.max(w, h),
+      );
+      clearTimeout(qualityTimer);
+      if (renderer.getPixelRatio() !== detail) renderer.setPixelRatio(detail);
+    }
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     reset();
@@ -173,6 +207,7 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   canvas.onwheel = (e) => {
     if (orbit || river) return;
     e.preventDefault();
+    renderAfterMove();
     cam.fov = T.MathUtils.clamp(cam.fov * Math.exp(e.deltaY * 0.0015), 7, 95);
     cam.updateProjectionMatrix();
     draw();
@@ -188,13 +223,15 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   canvas.onpointermove = (e) => {
     if (!orbit && pointer === e.pointerId) {
       yaw += (e.clientX - px) * 0.005 * Math.min(1, cam.fov / 60);
-      if (!river) pitch = T.MathUtils.clamp(
-        pitch + (e.clientY - py) * 0.005 * Math.min(1, cam.fov / 60),
-        -1.49,
-        1.49,
-      );
+      if (!river)
+        pitch = T.MathUtils.clamp(
+          pitch + (e.clientY - py) * 0.005 * Math.min(1, cam.fov / 60),
+          -1.49,
+          1.49,
+        );
       px = e.clientX;
       py = e.clientY;
+      renderAfterMove();
       if (river || live) {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(render);
@@ -278,6 +315,7 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
     toggle,
     dispose() {
       gone = true;
+      clearTimeout(qualityTimer);
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();

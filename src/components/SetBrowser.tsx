@@ -12,7 +12,7 @@ import { townMap } from "@/game/townStudyMap";
 import "./sets.css";
 
 const liveScenes = townScenes.filter((s) => isLive(s.key));
-const map = townMap();
+const map = townMap(publicUrl("maps/ground.svg"));
 const options: Record<string, [string, string]> = {
   service: ["После разгрузки", "Вернуть ящик"],
   ward: ["09 · Операция", "Обычный свет"],
@@ -187,7 +187,18 @@ export default function SetBrowser({
             <div className="lr-live-cards">
               {[...liveLocations].reverse().map(({ key, title }) => (
                 <button key={key} data-set={key} onClick={() => pick(key)}>
-                  <img src={publicUrl("sets/live/" + key + ".webp")} alt="" />
+                  <img
+                    src={publicUrl("sets/live/" + key + ".webp")}
+                    srcSet={
+                      key === "live-pool"
+                        ? publicUrl("sets/live/" + key + ".webp") +
+                          " 1x, " +
+                          publicUrl("sets/live/4k/" + key + ".webp") +
+                          " 2x"
+                        : undefined
+                    }
+                    alt=""
+                  />
                   <span>
                     <small>{liveLabel(key)}</small>
                     {title}
@@ -258,7 +269,7 @@ export default function SetBrowser({
             {preview ? (
               <img
                 className="lr-still"
-                src={publicUrl("sets/live/" + key + ".webp")}
+                src={publicUrl("sets/live/4k/" + key + ".webp")}
                 alt={info.title}
               />
             ) : (

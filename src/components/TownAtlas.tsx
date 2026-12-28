@@ -1,3 +1,4 @@
+import {liveSites} from "@/game/liveSites";
 import { liveLabel, matchLive } from "@/game/liveLocations";
 import { ChevronDown, ChevronUp, List, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -70,7 +71,9 @@ export function TownAtlas({
   const loc = locById(sel) ?? TOWN[0]!;
   const passages = passagesForTown(loc.id);
 
-  const live = district === "ALL" ? matchLive(query) : [];
+  const matches=matchLive(query);
+  const qLive=query.trim().toLowerCase().replaceAll("ё","е");
+  const live=liveSites.filter(s=>(district==="ALL" || s.town.district===district) && (matches.some(m=>m.key===s.key) || [s.town.name,s.building,s.level,s.access].join(" ").toLowerCase().replaceAll("ё","е").includes(qLive)));
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TOWN.filter((l) => {
@@ -122,7 +125,7 @@ export function TownAtlas({
     if (ready || map.view.w < 40) return;
     const id = focusId ?? 1;
     const l = locById(id);
-    if (l) map.centerNorm(l.x, l.y, focusId ? 2.15 : 1.2);
+    if (l) map.centerNorm(l.x, l.y, focusId ? (focusId===19 ? Math.min(16,Math.min(map.view.w/148,map.view.h/134)/map.scale) : 2.15) : 1.2);
     setSel(id);
     setReady(true);
   }, [map.view.w, map.view.h, ready, focusId, map]);
@@ -189,11 +192,11 @@ export function TownAtlas({
             {live.length > 0 && (
               <section className="mb-2 border-b border-border pb-2">
                 <h3 className="px-2 py-2 text-xs font-semibold tracking-wider text-accent">BOILER ROOM LIVE · 360°</h3>
-                {live.map(({ key, title }) => (
+                {live.map(({ key, title, level,building }) => (
                   <button key={key} data-live={key} className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-surface-2"
                     onClick={() => { setListOpen(false); onSet(key); }}>
                     <span className="text-xs text-muted">{liveLabel(key)}</span>
-                    {title}
+                    <span>{title}<span className="block text-xs text-muted">{building} · {level}</span></span>
                   </button>
                 ))}
               </section>
@@ -213,7 +216,7 @@ export function TownAtlas({
             >
               <div
                 className="absolute left-0 top-0 origin-top-left touch-none"
-                style={map.contentStyle}
+                style={{left:map.pan.x,top:map.pan.y,width:map.scale*TOWN_MAP_W,height:map.scale*TOWN_MAP_H}}
               >
                 <TownDrawnMap layers={layers} />
                 {layers.links.on && (
@@ -336,6 +339,7 @@ function Pin({
   opacity: number;
   active: boolean;
 }) {
+  const code=primary?liveSites.find(s=>s.townId===loc.id)?.code:undefined;
   return (
     <div
       data-active={active || undefined}
@@ -361,6 +365,7 @@ function Pin({
       >
         {loc.id}
       </span>
+      {code&&<small className="town-live-key">{code}</small>}
     </div>
   );
 }
@@ -382,6 +387,7 @@ function Dossier({
   onOpenPassage: (roomId: string) => void;
   onLink: (id: number) => void;
 }) {
+  const scene=liveSites.find(s=>s.townId===loc.id);
   const [expanded, setExpanded] = useState(false);
   const Arrow = expanded ? ChevronDown : ChevronUp;
   return (
@@ -399,6 +405,10 @@ function Dossier({
           {expanded ? "Свернуть" : "Подробнее"}<Arrow size={17} aria-hidden />
         </button>
       </div>
+      {scene && <button className="town-live" data-site={scene.code} onClick={()=>onSet(scene.key)}>
+        <strong>{scene.code} · {scene.title} ↗</strong>
+        <span>{scene.building} · {scene.level} · {scene.access}</span>
+       </button>}
       <div className="site-actions">
         {[1,2,3,4,5,6,9,11,15,26,30].includes(loc.id) && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(loc.id===1?"":loc.id===2?"F1-DINING":String(loc.id))}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
         {loc.id === 1 && (
