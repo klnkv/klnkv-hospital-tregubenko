@@ -23,6 +23,10 @@ function beam(root: T.Group, source: Point, target: Point) {
   fixture.position.copy(a);
   fixture.quaternion.copy(q);
   root.add(fixture);
+  const spot = new T.SpotLight(0xffd2a6, 18, 8, 0.245, 0.88, 2);
+  spot.position.copy(a);
+  spot.target.position.set(...target);
+  root.add(spot, spot.target);
   const barrel = new T.Mesh(
     new T.CylinderGeometry(0.138, 0.11, 0.31, 32),
     new T.MeshStandardMaterial({

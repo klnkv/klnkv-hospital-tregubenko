@@ -97,17 +97,21 @@ function dome(k: StageKit) {
     members.length,
   );
   members.forEach((matrix, i) => m.setMatrixAt(i, matrix));
+  m.castShadow = true;
   k.root.add(m);
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(pane, 3));
+  geo.computeVertexNormals();
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   k.root.add(
     new T.Mesh(
       geo,
-      new T.MeshBasicMaterial({
+      new T.MeshStandardMaterial({
+        roughness: 0.18,
+        metalness: 0.22,
         transparent: true,
         vertexColors: true,
-        opacity: 0.132,
+        opacity: 0.16,
         side: T.DoubleSide,
         depthWrite: false,
         forceSinglePass: true,
@@ -289,8 +293,22 @@ export function livePool() {
     const strip = glow(k, [0, 0.011, -7.6], w, h, "#ff0719", alpha);
     strip.rotation.x = -Math.PI / 2;
   }
-  const sun = new T.DirectionalLight(0xaacbff, 1.18);
+  const sun = new T.DirectionalLight(0xaacbff, 0.77);
   sun.position.set(-6, 12, 2);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {
+    near: 0.1,
+    far: 54,
+    left: -14,
+    right: 14,
+    top: 14,
+    bottom: -14,
+  });
+  sun.position.multiplyScalar(2);
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.radius = 2.7;
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.normalBias = 0.02;
   k.root.add(sun);
   light(0, 3.2, -11.82, 28, 9).color.setHex(0xff0921);
   for (const s of [-1, 1]) {

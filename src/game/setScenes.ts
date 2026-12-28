@@ -1,3 +1,4 @@
+import {liveLook} from "./liveLook";
 import { isLive, liveLabel, liveLocations, type LiveKey } from "./liveLocations";
 import { liveSets } from "./liveSets";
 import { roomMaterials } from "./roomMaterials";
@@ -264,6 +265,7 @@ export async function loadSet(key: SetKey) {
       });
       mounts.forEach((mount, i) => mount.add(i ? scene.clone() : scene));
     }
+    await liveLook(set,key,mounts);
     return set;
   }
   if (typeof key === "number") {

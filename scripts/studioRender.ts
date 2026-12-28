@@ -8,7 +8,7 @@ import * as T from "three";
 const r = studioRenderer(document.createElement("canvas"), true);
 const cam = new T.PerspectiveCamera(64, 16 / 9, 0.018, 300);
 const jobs = studios.map((s) => s.id);
-async function render(id: string, width = 3840, quality = 0.84) {
+async function render(id: string, width = 3840, quality = id.startsWith("L") ? 0.92 : 0.84) {
   const studio = studios.find((s) => s.id === id)!;
   const model = await loadStudio(studio);
   await new Promise((res) => setTimeout(res, 200));

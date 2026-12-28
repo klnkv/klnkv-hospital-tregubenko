@@ -16,9 +16,9 @@ export function liveFoil() {
     { root, box, tube, light } = k,
     rnd = seeded(557);
   const vinyl = new T.MeshStandardMaterial({
-    color: 0xd41621,
-    roughness: 0.329,
-    metalness: 0.17,
+    color: 0xad151c,
+    roughness: 0.285,
+    metalness: 0.045,
     side: T.DoubleSide,
   });
   // Wrinkled sheets pinned at the centre, heavily gathered at the edges.
@@ -53,6 +53,7 @@ export function liveFoil() {
     }
     geo.computeVertexNormals();
     const m = new T.Mesh(geo, vinyl);
+    m.receiveShadow = true;
     m.position.set(...p);
     m.rotation.set(rx, ry, 0, "YXZ");
     root.add(m);
