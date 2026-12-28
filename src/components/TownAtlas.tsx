@@ -1,3 +1,4 @@
+import { citySetKey, modelStage, modelStageLabel } from "@/game/cityCoverage";
 import { ChevronDown, ChevronUp, List, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -132,7 +133,7 @@ export function TownAtlas({
   return (
     <div className="map-sheet town-sheet" role="dialog" aria-label="Карта города">
       <header className="map-header">
-        <h2>Карта города</h2>
+        <div><h2>Карта города</h2><p className="text-[10px] text-muted">3D в коде: {TOWN.filter(l => citySetKey(l.id) !== undefined).length}/{TOWN.length} · не степень готовности</p></div>
         <button type="button" className="map-key list-key"
           aria-expanded={listOpen} aria-controls="town-list" onClick={() => setListOpen(v => !v)}>
           <List size={18} aria-hidden />{listOpen ? "К карте" : "Объекты"}
@@ -301,6 +302,7 @@ function LocationRow({
         <span className="block truncate text-[11px] text-subtle">
           {DISTRICT_LABEL[loc.district]}
           {loc.hidden ? " · скрыто" : ""}
+          {" · " + modelStageLabel(loc.id)}
         </span>
       </span>
     </button>
@@ -325,7 +327,7 @@ function Pin({
   return (
     <div
       data-active={active || undefined}
-      title={`${loc.id}. ${loc.name}`}
+      title={`${loc.id}. ${loc.name} · ${modelStageLabel(loc.id)}`}
       className="absolute z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
       style={{ left, top, opacity, zIndex: active ? 12 : primary ? 10 : 9 }}
     >
@@ -341,6 +343,7 @@ function Pin({
                 background: loc.hidden ? "#141613" : "#e6e2d6",
                 color: loc.hidden ? "#e6e2d6" : "#0b0c0a",
                 borderColor: KIND_COLOR[loc.kind],
+                boxShadow: modelStage(loc.id) === "blockout" ? "0 0 0 2px #d4a554" : modelStage(loc.id) === "existing" ? "0 0 0 2px #76ad94" : undefined,
                 opacity: primary ? 1 : 0.72,
               }
         }
@@ -386,7 +389,7 @@ function Dossier({
         </button>
       </div>
       <div className="site-actions">
-        {[1,2,3,4,5,6,9,11,15,26,30].includes(loc.id) && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(loc.id===1?"":loc.id===2?"F1-DINING":String(loc.id))}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
+        {citySetKey(loc.id) !== undefined && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(citySetKey(loc.id)!)}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
         {loc.id === 1 && (
           <button className="map-key return-key" onClick={onEnterHospital}>
             {fromTitle ? "Войти с юга" : "Вернуться в корпус"}
@@ -394,7 +397,7 @@ function Dossier({
         )}
       </div>
       <div id="site-info">
-        <p className="text-xs text-accent">Серии {loc.episodes}</p>
+        <p className="text-xs text-accent">Серии {loc.episodes} · {modelStageLabel(loc.id)}</p>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-fg/90">{loc.blurb}</p>
         <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">{loc.note}</p>
         {loc.links.length > 0 && (
