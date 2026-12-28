@@ -1,3 +1,5 @@
+import { isLive, liveLabel, liveLocations, type LiveKey } from "./liveLocations";
+import { liveSets } from "./liveSets";
 import { roomMaterials } from "./roomMaterials";
 import {buildArchive508} from "./archive508World";
 import { buildRiver, riverScenes } from "./riverSets";
@@ -12,7 +14,7 @@ import { ids, titles, type SiteId } from "./townStudyMap";
 import { episodeSet, type StoryId } from "./episodeSets";
 import { surface, finishMaterial, type Point } from "./setKit";
 
-export type SetKey = StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId | 30 | 15 | 9 | 26;
+export type SetKey = LiveKey | StoryId | "ward" | "F1-DINING" | "F5-WW2" | SiteId | 30 | 15 | 9 | 26;
 export type SceneInfo = {
   key: SetKey;
   title: string;
@@ -132,6 +134,12 @@ export const scenes: SceneInfo[] = [
       } as Record<number, Point>
     )[id],
   })),
+  ...liveLocations.map(({ key, title }): SceneInfo => ({
+    key,
+    title,
+    area: liveLabel(key) + "  /  Boiler Room Live",
+    ...liveSets[key].view,
+  })),
 ];
 
 async function dining(staff: boolean) {
@@ -241,6 +249,7 @@ async function dining(staff: boolean) {
   return model;
 }
 export async function loadSet(key: SetKey) {
+  if (isLive(key)) return liveSets[key].build();
   if (typeof key === "number") {
     if (key === 30 || key === 15 || key === 9 || key === 26) return buildRiver(key);
     const set = buildTownSet(key);

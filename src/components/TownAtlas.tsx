@@ -1,3 +1,4 @@
+import { liveLabel, matchLive } from "@/game/liveLocations";
 import { ChevronDown, ChevronUp, List, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -69,6 +70,7 @@ export function TownAtlas({
   const loc = locById(sel) ?? TOWN[0]!;
   const passages = passagesForTown(loc.id);
 
+  const live = district === "ALL" ? matchLive(query) : [];
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TOWN.filter((l) => {
@@ -168,7 +170,7 @@ export function TownAtlas({
             ))}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-            {!filtered.length && (
+            {!filtered.length && !live.length && (
               <button className="map-key" onClick={() => { setQuery(""); setDistrict("ALL"); }}>
                 Ничего не найдено · Сбросить поиск
               </button>
@@ -184,6 +186,18 @@ export function TownAtlas({
                 }}
               />
             ))}
+            {live.length > 0 && (
+              <section className="mb-2 border-b border-border pb-2">
+                <h3 className="px-2 py-2 text-xs font-semibold tracking-wider text-accent">BOILER ROOM LIVE · 360°</h3>
+                {live.map(({ key, title }) => (
+                  <button key={key} data-live={key} className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-surface-2"
+                    onClick={() => { setListOpen(false); onSet(key); }}>
+                    <span className="text-xs text-muted">{liveLabel(key)}</span>
+                    {title}
+                  </button>
+                ))}
+              </section>
+            )}
           </div>
         </aside>
 

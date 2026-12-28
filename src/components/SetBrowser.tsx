@@ -1,10 +1,14 @@
+import { publicUrl } from "@/game/constants";
+import { isLive, liveLabel, liveLocations } from "@/game/liveLocations";
+import { liveSets } from "@/game/liveSets";
 import { isRiver } from "@/game/riverSets";
 import { useEffect, useRef, useState } from "react";
-import { scenes } from "@/game/setScenes";
+import { scenes as townScenes } from "@/game/setScenes";
 import { viewSet } from "@/game/setView";
 import { townMap } from "@/game/townStudyMap";
 import "./sets.css";
 
+const liveScenes = townScenes.filter((s) => isLive(s.key));
 const map = townMap();
 const options: Record<string, [string, string]> = {
   service: ["После разгрузки", "Вернуть ящик"],
@@ -12,10 +16,17 @@ const options: Record<string, [string, string]> = {
 };
 type Props = {
   initial: string;
+  liveOnly?: boolean;
   onExit: () => void;
   onWalk: (room: string) => void;
 };
-export default function SetBrowser({ initial, onExit, onWalk }: Props) {
+export default function SetBrowser({
+  initial,
+  onExit,
+  onWalk,
+  liveOnly = false,
+}: Props) {
+  const scenes = liveOnly ? liveScenes : townScenes;
   const [key, setKey] = useState(initial),
     [msg, setMsg] = useState(""),
     [alt, toggle] = useState(false);
@@ -24,7 +35,11 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
   const index = scenes.findIndex((s) => String(s.key) === key),
     info = scenes[index];
   const city = info && typeof info.key === "number";
-  const action = isRiver(info?.key) ? undefined : city ? ["Изнутри · 360°", "Общий вид"] : options[key];
+  const action = isRiver(info?.key)
+    ? undefined
+    : city
+      ? ["Изнутри · 360°", "Общий вид"]
+      : options[key];
   const pick = (id: string) => {
     toggle(false);
     setKey(id);
@@ -70,7 +85,7 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
   });
   const list = (urban: boolean) =>
     scenes
-      .filter((s) => (typeof s.key === "number") === urban)
+      .filter((s) => !isLive(s.key) && (typeof s.key === "number") === urban)
       .map((s) => (
         <button
           key={s.key}
@@ -96,35 +111,54 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
           <header>
             <div>
               <small>LAST RESORT TOWN</small>
-              <h1>Декорации</h1>
+              <h1>{liveOnly ? "Boiler Room Live" : "Декорации"}</h1>
             </div>
-            <button onClick={onExit}>В игру ›</button>
+            {!liveOnly && <button onClick={onExit}>В игру ›</button>}
           </header>
-          <div className="lr-grid">
-            <section>
-              <h2>01　Больница №6</h2>
-              {list(false)}
-            </section>
-            <section>
-              <h2>Город</h2>
-              <div
-                className="lr-map"
-                dangerouslySetInnerHTML={{ __html: map }}
-                onClick={(e) => {
-                  const n = (e.target as Element).closest("[data-id]");
-                  if (n) pick(n.getAttribute("data-id")!);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
+          <section className="lr-live" aria-label="Boiler Room Live">
+            <h2>
+              {liveOnly ? "Локации" : "Boiler Room Live"}　·　
+              {liveScenes.length}　/　360°
+            </h2>
+            <div className="lr-live-cards">
+              {[...liveLocations].reverse().map(({ key, title }) => (
+                <button key={key} data-set={key} onClick={() => pick(key)}>
+                  <img src={publicUrl("sets/live/" + key + ".webp")} alt="" />
+                  <span>
+                    <small>{liveLabel(key)}</small>
+                    {title}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+          {!liveOnly && (
+            <div className="lr-grid">
+              <section>
+                <h2>01　Больница №6</h2>
+                {list(false)}
+              </section>
+              <section>
+                <h2>Город</h2>
+                <div
+                  className="lr-map"
+                  dangerouslySetInnerHTML={{ __html: map }}
+                  onClick={(e) => {
                     const n = (e.target as Element).closest("[data-id]");
                     if (n) pick(n.getAttribute("data-id")!);
-                  }
-                }}
-              />
-              {list(true)}
-            </section>
-          </div>
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      const n = (e.target as Element).closest("[data-id]");
+                      if (n) pick(n.getAttribute("data-id")!);
+                    }
+                  }}
+                />
+                {list(true)}
+              </section>
+            </div>
+          )}
         </div>
       ) : (
         <div className="lr-stage">
@@ -137,7 +171,12 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
             <button onClick={() => engine.current?.reset()}>Сброс</button>
           </header>
           <div className="lr-field">
-            <div ref={stage} className="lr-camera" data-camera={key} />
+            <div
+              ref={stage}
+              className="lr-camera"
+              data-camera={key}
+              data-colour={isLive(key) && liveSets[key].colour}
+            />
             {msg && <div className="lr-message">{msg}</div>}
             <div className="lr-controls">
               {info.marks?.map(([name, v]) => (
@@ -174,7 +213,7 @@ export default function SetBrowser({ initial, onExit, onWalk }: Props) {
               </small>
               <span>Потяните для поворота</span>
             </div>
-            {!city && (
+            {!city && !isLive(key) && (
               <button disabled={!!msg} onClick={() => onWalk(key)}>
                 Войти ›
               </button>

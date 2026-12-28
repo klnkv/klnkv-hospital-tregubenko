@@ -1,3 +1,5 @@
+import { isLive } from "./liveLocations";
+import { liveSets } from "./liveSets";
 import { isRiver } from "./riverSets";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -50,6 +52,11 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   special.position.set(3.83, 2.73, -3.43);
   scene.add(special);
   const river = isRiver(info.key);
+  const live = isLive(info.key) ? liveSets[info.key] : null;
+  if (live) {
+    sky.intensity = live.sky;
+    scene.background = new T.Color(0x060709);
+  }
   if (river) {
     const below = info.key === 30;
     sky.color.setHex(0xffffff);
@@ -80,6 +87,17 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
   }
   const focus = (label: string, target: Point) => {
     const fovs: Record<string, number> = {
+      Пульт: 43,
+      Диван: 36,
+      Часы: 11,
+      Дека: 17,
+      Картина: 18,
+      Кольцо: 48,
+      Решётка: 35,
+      Перспектива: 28,
+      Лампа: 23,
+      Чаша: 36,
+      Купол: 72,
       Колпак: 10,
       Стенд: 9,
       Телефон: 11,
@@ -134,10 +152,10 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
       controls.maxDistance = dist * 2;
       controls.update();
     } else {
-      cam.fov = cam.aspect < 0.8 ? 84 : 64;
-      if (river) cam.updateProjectionMatrix();
+      cam.fov = cam.aspect < 0.8 ? (info.key === "live-mesh" ? 96 : 84) : (live?.fov ?? 64);
+      cam.updateProjectionMatrix();
       aim(info.aim);
-      if (river) return;
+      return;
     }
     cam.updateProjectionMatrix();
     render();
@@ -177,7 +195,7 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
       );
       px = e.clientX;
       py = e.clientY;
-      if (river) {
+      if (river || live) {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(render);
       } else render();
