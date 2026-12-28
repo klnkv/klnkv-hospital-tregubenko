@@ -249,7 +249,23 @@ async function dining(staff: boolean) {
   return model;
 }
 export async function loadSet(key: SetKey) {
-  if (isLive(key)) return liveSets[key].build();
+  if (isLive(key)) {
+    const set = liveSets[key].build();
+    const mounts: T.Group[] = set.userData.deckMounts ?? [];
+    delete set.userData.deckMounts;
+    if (mounts.length) {
+      const { scene } = await new GLTFLoader().loadAsync(
+        publicUrl("sets/live/twin-deck.glb"),
+      );
+      const bounds = new T.Box3().setFromObject(scene);
+      scene.position.y -= bounds.min.y;
+      scene.traverse((node) => {
+        if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true;
+      });
+      mounts.forEach((mount, i) => mount.add(i ? scene.clone() : scene));
+    }
+    return set;
+  }
   if (typeof key === "number") {
     if (key === 30 || key === 15 || key === 9 || key === 26) return buildRiver(key);
     const set = buildTownSet(key);

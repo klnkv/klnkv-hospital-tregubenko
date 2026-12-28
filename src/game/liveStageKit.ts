@@ -138,8 +138,8 @@ export function rig(k: StageKit, z: number, four = false) {
     pipe(
       k,
       [
-        [x * 0.33, 0.98, z - 0.238],
-        [x * 0.38, 0.966, z - 0.305],
+        [x * (four ? 0.69 : 0.17), 0.965, z - 0.15],
+        [x * (four ? 0.78 : 0.36), 0.949, z - 0.305],
         [x * 0.59, 0.96, z - 0.33],
         [x * (size / 2 + 0.01), 0.87, z - 0.22],
         [x * (size / 2 + 0.033), 0.36, z + 0.04],
@@ -150,12 +150,6 @@ export function rig(k: StageKit, z: number, four = false) {
       0x111216,
       0,
     );
-    for (const dx of four ? [-0.523, 0.523] : [0]) {
-      const px = x * 0.342 + dx;
-      tube("lamp", 0x8fa2b5, px, 1.044, z - 0.046, 0.114, 0.002);
-      tube("iron", 0x13141c, px, 1.045, z - 0.046, 0.111, 0.003);
-      tube("iron", 0x353538, px, 1.047, z - 0.046, 0.05, 0.003);
-    }
   }
   if (!four) djDesk(k, 0, 0.94, z, false);
   const shadow = glow(k, [0, 0.009, z], size * 1.9, 1.9, "#000000", 1);

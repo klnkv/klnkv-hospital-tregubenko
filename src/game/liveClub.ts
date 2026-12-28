@@ -8,7 +8,7 @@ export const clubView = {
   marks: [
     ["Пульт", [0, 0.99, 0]],
     ["Свет", [-1.65, 2.37, -2.38]],
-    ["Дека", [0.34, 1, -0.046]],
+    ["Дека", [0.18, 0.99, -0.032]],
   ],
 } satisfies { eye: Point; aim: Point; marks: [string, Point][] };
 
