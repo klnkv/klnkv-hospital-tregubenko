@@ -22,3 +22,13 @@ export function modelStageLabel(id: number) {
     : stage === "network" ? "Сеть переходов"
     : "3D · не подключено";
 }
+
+export const expansionCameras: Record<ExpansionId, { eye: [number, number, number]; aim: [number, number, number] }> = {
+  7: { eye: [0, 1.65, 9], aim: [-5, 3, -7] },
+  8: { eye: [2, 1.65, 10], aim: [-3, 2, -7] },
+  10: { eye: [0, 1.65, 10], aim: [0, 2.8, -7] },
+  17: { eye: [0, 3.05, 13], aim: [0, 3, -10] },
+  18: { eye: [3.5, 3.05, 10], aim: [1, 3, -10] },
+  19: { eye: [0, 1.65, 10], aim: [-5, 2, -7] },
+  25: { eye: [0, 1.65, 8], aim: [-6, 0.3, -8] },
+};
