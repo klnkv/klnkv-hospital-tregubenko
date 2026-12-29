@@ -1,0 +1,183 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAST RESORT • Черноводдя</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="./Chernovoddya_Avatar.png">
+
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mut:#adc2c0;--gold:#ffc267;--border:#364748;--base:#0d181a}
+body{background:var(--base);color:#f5f3ea;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:0 auto;padding:0 20px 44px;max-width:1080px}
+.mast,.meta,.row,summary,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mast{padding:1.5rem 0 1.1rem;border-bottom:1px solid var(--border);letter-spacing:.1em}
+small,.code,.meta,.explain,.tip{font-size:12px;color:var(--mut);line-height:1.5}
+.mast strong{font-size:20px}
+nav{display:flex;gap:7px;margin:20px 0;flex-wrap:wrap}
+label,button,a{color:inherit;line-height:1.3;background:none;padding:10px 13px;cursor:pointer;border:1px solid var(--border);border-radius:4px;font:inherit;font-size:14px;text-decoration:none}
+label{display:block;flex-grow:1;text-align:center}
+:is(label,button,a):hover{border-color:var(--gold);color:var(--gold)}
+input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.local{display:none}
+#lang-uk:checked~* .uk{display:block} #lang-uk:checked~nav label[for=lang-uk]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-uk:focus-visible~nav label[for=lang-uk]{outline:2px dotted white;outline-offset:2px}#lang-zh:checked~* .zh{display:block} #lang-zh:checked~nav label[for=lang-zh]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-zh:focus-visible~nav label[for=lang-zh]{outline:2px dotted white;outline-offset:2px}#lang-ja:checked~* .ja{display:block} #lang-ja:checked~nav label[for=lang-ja]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-ja:focus-visible~nav label[for=lang-ja]{outline:2px dotted white;outline-offset:2px}#lang-ar:checked~* .ar{display:block} #lang-ar:checked~nav label[for=lang-ar]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-ar:focus-visible~nav label[for=lang-ar]{outline:2px dotted white;outline-offset:2px}#lang-es:checked~* .es{display:block} #lang-es:checked~nav label[for=lang-es]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-es:focus-visible~nav label[for=lang-es]{outline:2px dotted white;outline-offset:2px}#lang-pt:checked~* .pt{display:block} #lang-pt:checked~nav label[for=lang-pt]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-pt:focus-visible~nav label[for=lang-pt]{outline:2px dotted white;outline-offset:2px}#lang-ru:checked~* .ru{display:block} #lang-ru:checked~nav label[for=lang-ru]{background:var(--gold);border-color:var(--gold);color:#0a1517;font-weight:700} #lang-ru:focus-visible~nav label[for=lang-ru]{outline:2px dotted white;outline-offset:2px}
+section{border-bottom:1px solid var(--border);padding:0 0 28px}
+#prof{display:grid;grid-template-columns:155px 1fr;align-items:center;gap:22px;margin:26px 0 20px}
+#ava{border-radius:100%;border:1px solid #455454}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(23px,4.1vw,49px);line-height:1.18;letter-spacing:-.035em;overflow-wrap:anywhere}
+[lang=ar]{font-family:Tahoma,"Geeza Pro",sans-serif;letter-spacing:normal;line-height:1.6}
+[lang=ar] h1,[lang=zh] h1,[lang=ja] h1{letter-spacing:normal}
+img{width:100%;display:block;height:auto}
+h2{font-size:20px;font-weight:500}
+.bio{margin-top:10px;line-height:1.48}
+.meta,.code{letter-spacing:.12em;text-transform:uppercase}
+.code{color:var(--gold);padding-top:12px;letter-spacing:.06em}
+.row,.controls{justify-content:flex-start;flex-wrap:wrap;gap:7px}
+.controls{margin-top:15px}
+.controls a,.row a{color:var(--gold)}
+.tip{margin-top:15px;font-size:13px}
+.feed{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px}
+.feed figure{overflow:hidden}
+.feed figure a{display:block;padding:0;border:0;border-radius:0}
+.feed a:hover{outline:2px solid var(--gold);outline-offset:-3px}
+.feed a:hover img{opacity:.88}
+.group{margin-top:26px}
+details{border-bottom:1px solid var(--border);padding:16px 0}
+summary{cursor:pointer;list-style:none;font-size:18px;padding:6px 0;justify-content:flex-start}
+summary:after{content:'+';color:var(--gold);margin-left:auto;font-size:22px}details[open] summary:after{content:'−'}
+summary::-webkit-details-marker{display:none}
+.num{color:var(--gold);font:14px monospace;margin-right:10px}
+.post{max-width:700px;white-space:pre-line;font-size:18px;line-height:1.55;margin:16px 0;user-select:text}
+.explain{border-inline-start:2px solid var(--gold);padding:8px 16px;font-size:14px;margin:14px 0}
+.tail{margin:28px 0;color:var(--mut);font-size:14px;line-height:1.55}
+#status{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:5px;color:#051012;background:var(--gold);padding:12px 18px;font-size:15px;pointer-events:none;text-align:center}#status:empty{display:none}
+@media(max-width:620px){body{padding:0 15px 26px}#prof{grid-template-columns:75px 1fr;gap:13px;margin:20px 0 14px;align-items:start}.mast strong{font-size:15px}.mast small{font-size:10px}.mast{letter-spacing:.05em}.bio{margin-inline-start:-88px;margin-top:16px;font-size:15px}#prof [lang=ar] .bio{margin-right:0;margin-left:-88px}#prof h1{padding-top:8px}.code{font-size:11px;letter-spacing:0}.feed{gap:3px}.feed{margin-inline:-14px}nav{gap:5px}label{font-size:13px;padding:9px 11px}.row button,.row a,.controls button,.controls a{font-size:13px;padding:10px}.post{font-size:16px}.meta{font-size:10px}.group{margin-top:20px}summary{font-size:16px}}
+</style></head><body>
+<header class="mast"><strong>LAST RESORT</strong><small>МАКЕТ ПРОФИЛЯ &nbsp; / &nbsp; 01</small></header>
+<input type="radio" name="lang" id="lang-uk" checked aria-label="УКР"><input type="radio" name="lang" id="lang-zh"  aria-label="中文"><input type="radio" name="lang" id="lang-ja"  aria-label="日本語"><input type="radio" name="lang" id="lang-ar"  aria-label="العربية"><input type="radio" name="lang" id="lang-es"  aria-label="ES"><input type="radio" name="lang" id="lang-pt"  aria-label="PT"><input type="radio" name="lang" id="lang-ru"  aria-label="РУС">
+<nav aria-label="Языковая версия"><label for="lang-uk">УКР</label><label for="lang-zh">中文</label><label for="lang-ja">日本語</label><label for="lang-ar">العربية</label><label for="lang-es">ES</label><label for="lang-pt">PT</label><label for="lang-ru">РУС</label></nav>
+<section><div id="prof"><img loading="lazy" id="ava" width="1080" height="1080" alt="Знак города" src="./Chernovoddya_Avatar.png"><div>
+<div class="local uk" lang="uk" dir="ltr"><h1>Черноводдя</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>Місто, яке пам’ятає.</p><p>У центрі — лікарня №6. З якого поверху почнемо?</p><p>Партнерство — у приватні повідомлення.</p></div></div><div class="local zh" lang="zh" dir="ltr"><h1>人人可见之城</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>一座有记忆的城市。</p><p>市中心是六号医院。想先去几楼？</p><p>合作请私信。</p></div></div><div class="local ja" lang="ja" dir="ltr"><h1>秘密の古い街</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>記憶を宿す街。</p><p>街の中心には第6病院。何階から始める？</p><p>提携のご相談はDMへ。</p></div></div><div class="local ar" lang="ar" dir="rtl"><h1>مدينة هي صحراء</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>مدينة تتذكّر</p><p>في قلبي مستشفى رقم ٦. من أي طابق نبدأ؟</p><p>للتعاون، راسلونا على الخاص.</p></div></div><div class="local es" lang="es" dir="ltr"><h1>La antigua colonia</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>La ciudad que recuerda.</p><p>En mi centro está el Hospital n.º 6. ¿Por qué piso empezamos?</p><p>Colaboraciones por mensaje privado.</p></div></div><div class="local pt" lang="pt" dir="ltr"><h1>A cidade transastral</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>A cidade que se lembra.</p><p>No meu centro fica o Hospital nº 6. Por qual andar começamos?</p><p>Parcerias por mensagem privada.</p></div></div><div class="local ru" lang="ru" dir="ltr"><h1>Черноводоморск</h1><div class="code" dir="ltr">LAST RESORT &nbsp; / &nbsp; @lastresort.town</div><div class="bio"><p>Город, который помнит.</p><p>В центре — больница №6. С какого этажа начнём?</p><p>По вопросам партнёрства пиши в личные сообщения.</p></div></div>
+</div></div><div class="row"><button data-copy="h1" type="button">Копировать имя</button><button data-copy=".bio" type="button">Копировать шапку</button><a href="./Last_Resort_Names.jpg">Все обложки</a><a href="./Chernovoddya_Avatar.png" data-image="ava" download="Chernovoddya_Avatar.png">Аватар ↓</a></div>
+<p class="tip">Имя пользователя предложено для макета. Доступность не проверена.</p></section>
+<div class="group"><div class="meta"><span>Лента &nbsp; / &nbsp; 6 публикаций</span><span>4 × 5</span></div>
+<div class="feed">
+<figure class="local uk"><a href="#p0"><img loading="lazy" id="iuk" width="1080" height="1350" alt="Первая публикация · uk" src="./covers/city-uk.jpg"></a></figure><figure class="local zh"><a href="#p0"><img loading="lazy" id="izh" width="1080" height="1350" alt="Первая публикация · zh" src="./covers/city-zh.jpg"></a></figure><figure class="local ja"><a href="#p0"><img loading="lazy" id="ija" width="1080" height="1350" alt="Первая публикация · ja" src="./covers/city-ja.jpg"></a></figure><figure class="local ar"><a href="#p0"><img loading="lazy" id="iar" width="1080" height="1350" alt="Первая публикация · ar" src="./covers/city-ar.jpg"></a></figure><figure class="local es"><a href="#p0"><img loading="lazy" id="ies" width="1080" height="1350" alt="Первая публикация · es" src="./covers/city-es.jpg"></a></figure><figure class="local pt"><a href="#p0"><img loading="lazy" id="ipt" width="1080" height="1350" alt="Первая публикация · pt" src="./covers/city-pt.jpg"></a></figure><figure class="local ru"><a href="#p0"><img loading="lazy" id="iru" width="1080" height="1350" alt="Первая публикация · ru" src="./covers/city-ru.jpg"></a></figure>
+<figure><a href="#p1"><img loading="lazy" id="i1" width="1080" height="1350" alt="Комната памяти" src="./covers/memory.jpg"></a></figure><figure><a href="#p2"><img loading="lazy" id="i2" width="1080" height="1350" alt="Ц.Я." src="./covers/cya.jpg"></a></figure><figure><a href="#p3"><img loading="lazy" id="i3" width="1080" height="1350" alt="Архив Жеки" src="./covers/archive-508.jpg"></a></figure><figure><a href="#p4"><img loading="lazy" id="i4" width="1080" height="1350" alt="BULLING" src="./covers/bulling.jpg"></a></figure><figure><a href="#p5"><img loading="lazy" id="i5" width="1080" height="1350" alt="Столовая" src="./covers/dining-140.jpg"></a></figure>
+</div>
+<p class="tip">Выбери обложку, чтобы открыть подпись. Верхний ряд — вариант для трёх закрепов. Материалы из проекта и раскадровки, публикации не вышли.</p></div>
+<main>
+<details id="p0" open><summary><span class="num">01</span>Голос города</summary><p lang="uk" dir="ltr" class="post local uk">Я — Черноводдя. Мій центр знайти легко. Шукай лікарню №6.
+
+На першому поверсі — кімната пам’яті. На п’ятому — архів Жеки. Які двері відчинити першими?</p><p lang="zh" dir="ltr" class="post local zh">我是一座人人可见的城。想找到我的中心，就找六号医院。
+
+一楼是记忆室，五楼是热卡的档案室。你想先推开哪扇门？</p><p lang="ja" dir="ltr" class="post local ja">私は秘密の古い街。私の中心を探すなら、第6病院を目印にして。
+
+1階には記憶の部屋。5階にはジェーカの資料室。先に開けたいのはどちらの扉？</p><p lang="ar" dir="rtl" class="post local ar">أنا مدينة هي صحراء. إن أردت أن تجد قلبي، فابحث عن مستشفى رقم ٦.
+
+في الطابق الأول غرفة الذاكرة، وفي الخامس أرشيف جيكا. أي باب نفتح أولًا؟</p><p lang="es" dir="ltr" class="post local es">Soy la antigua colonia. Para encontrar mi centro, busca el Hospital n.º 6.
+
+En el primer piso está la sala de la memoria. En el quinto, el archivo de Zheka. ¿Qué puerta abrimos primero?</p><p lang="pt" dir="ltr" class="post local pt">Sou a cidade transastral. Para encontrar o meu centro, procure o Hospital nº 6.
+
+No primeiro andar fica a sala da memória. No quinto, o arquivo de Zheka. Qual porta abrimos primeiro?</p><p lang="ru" dir="ltr" class="post local ru">Я — Черноводоморск. Найти мой центр легко. Ищи больницу №6.
+
+На первом этаже — комната памяти. На пятом — архив Жеки. Какую дверь откроем первой?</p><div class="controls"><button data-copy="#p0 .post" type="button">Копировать текст</button><a data-image="locale">Сохранить JPG ↓</a></div></details><details id="p1" ><summary><span class="num">02</span>Комната памяти</summary><p lang="uk" dir="ltr" class="post local uk">У кінці закритого крила є кімната. На стінах стільки записок, що шпалер майже не видно.
+
+Тобі лишився один клаптик паперу. Що напишеш?</p><p lang="zh" dir="ltr" class="post local zh">封闭区的尽头有个房间。墙上贴满了便条，几乎看不见墙纸。
+
+只剩一张纸条给你了。你会写什么？</p><p lang="ja" dir="ltr" class="post local ja">閉鎖された病棟の突き当たりに、壁紙が見えないほどメモの貼られた部屋がある。
+
+あなたに残された紙はあと一枚。何を書く？</p><p lang="ar" dir="rtl" class="post local ar">في نهاية الجناح المغلق غرفة تغطي جدرانها قصاصات تكاد تحجب ورق الحائط.
+
+بقيت لك ورقة واحدة. ماذا تكتب عليها؟</p><p lang="es" dir="ltr" class="post local es">Al fondo del ala cerrada hay una sala con tantas notas en las paredes que apenas se ve el papel tapiz.
+
+Queda un papelito para ti. ¿Qué escribes?</p><p lang="pt" dir="ltr" class="post local pt">No fim da ala fechada há uma sala com tantos bilhetes nas paredes que mal se vê o papel de parede.
+
+Sobrou um pedacinho de papel para você. O que escreveria?</p><p lang="ru" dir="ltr" class="post local ru">В конце закрытого крыла есть комната. На стенах столько записок, что почти не видно обоев.
+
+Тебе остался один клочок бумаги. Что напишешь?</p><div class="controls"><button data-copy="#p1 .post" type="button">Копировать текст</button><a data-image="i1">Сохранить JPG ↓</a></div></details><details id="p2" ><summary><span class="num">03</span>Афиша Ц.Я.</summary><p lang="uk" dir="ltr" class="post local uk">Ц.Я. — віртуальний метал-гурт. Ось кадр із розкадрування «Пора спати». Бавовна під склепінням «Львівської брами».
+
+Хочеш на закриту трансляцію? Напиши «Ц.Я.» у приватні повідомлення. Кількість квитків буде обмежена. Продаж ще не відкрито.</p><p lang="zh" dir="ltr" class="post local zh">虚拟金属乐队 Ц.Я. 的《Пора спати》分镜里，Бавовна 站在“Львівська брама”站的拱顶下。
+
+想看限定直播？请私信“Ц.Я.”。门票限量，尚未开售。</p><p lang="ja" dir="ltr" class="post local ja">バーチャルメタルバンド「Ц.Я.」の「Пора спати」の絵コンテから。「Львівська брама」駅のアーチの下に立つのはБавовна。
+
+限定ライブ配信を観たい方は、DMで「Ц.Я.」と送ってください。チケットは枚数限定。販売開始前です。</p><p lang="ar" dir="rtl" class="post local ar">هذه لقطة من لوحة مشاهد أغنية «Пора спати» لفرقة الميتال الافتراضية «Ц.Я.». تقف بافوفنا تحت قبو محطة «Львівська брама».
+
+هل ترغب في مشاهدة البث المباشر الخاص؟ أرسل «Ц.Я.» في رسالة خاصة. عدد التذاكر محدود ولم يبدأ البيع بعد.</p><p lang="es" dir="ltr" class="post local es">Una escena del guion gráfico de «Пора спати», de la banda virtual de metal Ц.Я. Bavovna bajo la bóveda de la estación «Львівська брама».
+
+¿Quieres ver el directo privado? Envíame «Ц.Я.» por mensaje privado. Habrá un número limitado de entradas. La venta aún no ha comenzado.</p><p lang="pt" dir="ltr" class="post local pt">Uma cena do storyboard de «Пора спати», da banda virtual de metal Ц.Я. Bavovna sob a abóbada da estação «Львівська брама».
+
+Quer assistir à transmissão ao vivo fechada? Envie «Ц.Я.» por mensagem privada. Os ingressos serão limitados. As vendas ainda não começaram.</p><p lang="ru" dir="ltr" class="post local ru">Ц.Я. — виртуальная метал-группа. Это кадр из раскадровки «Пора спати». Бавовна под сводом станции «Львівська брама».
+
+Хочешь на закрытую трансляцию? Пришли «Ц.Я.» в личные сообщения. Количество билетов будет ограничено. Продажа ещё не началась.</p><div class="explain">Пробная гостевая афиша. Ц.Я. ведёт свой проект самостоятельно. Дата, площадка и цена не объявлены. Переписка показывает интерес к эфиру и не даёт брони.</div><div class="controls"><button data-copy="#p2 .post" type="button">Копировать текст</button><a data-image="i2">Сохранить JPG ↓</a></div></details><details id="p3" ><summary><span class="num">04</span>Архив Жеки</summary><p lang="uk" dir="ltr" class="post local uk">П’ятий поверх, кімната 508. Тут архів Жеки. На полиці — 1984.
+
+Який рік ти шукатимеш першим?</p><p lang="zh" dir="ltr" class="post local zh">五楼，508 室。这里是热卡的档案室。架子上标着 1984。
+
+你想先查哪一年？</p><p lang="ja" dir="ltr" class="post local ja">5階、508号室。ジェーカの資料室だ。棚には「1984」の札。
+
+最初に探すのは何年？</p><p lang="ar" dir="rtl" class="post local ar">الطابق الخامس، الغرفة ٥٠٨. هذا أرشيف جيكا. على الرف بطاقة تحمل الرقم ١٩٨٤.
+
+عن أي سنة ستبحث أولًا؟</p><p lang="es" dir="ltr" class="post local es">Quinto piso, sala 508. El archivo de Zheka. En el estante hay una etiqueta que dice «1984».
+
+¿Qué año buscarías primero?</p><p lang="pt" dir="ltr" class="post local pt">Quinto andar, sala 508. O arquivo de Zheka. Na prateleira, uma etiqueta com o ano de 1984.
+
+Que ano você procuraria primeiro?</p><p lang="ru" dir="ltr" class="post local ru">Пятый этаж, комната 508. Здесь архив Жеки. На полке табличка «1984».
+
+Какой год ты будешь искать первым?</p><div class="controls"><button data-copy="#p3 .post" type="button">Копировать текст</button><a data-image="i3">Сохранить JPG ↓</a></div></details><details id="p4" ><summary><span class="num">05</span>Район BULLING</summary><p lang="uk" dir="ltr" class="post local uk">У мене є район, де зникають усі кольори. У режимі BULLING на цих вулицях немає жодної людини.
+
+Яку пісню ти взяв би на цю прогулянку?</p><p lang="zh" dir="ltr" class="post local zh">我的一片街区失去了所有色彩。在 BULLING 模式下，街上空无一人。
+
+走在这里，你会听哪首歌？</p><p lang="ja" dir="ltr" class="post local ja">私の街には、色が消える地区がある。BULLINGモードでは通りに誰もいない。
+
+ここを歩くとき、どの曲を聴く？</p><p lang="ar" dir="rtl" class="post local ar">في أحد أحيائي تختفي الألوان. في وضع BULLING لا تجد أحدًا في الشوارع.
+
+أي أغنية تختار لهذه الجولة؟</p><p lang="es" dir="ltr" class="post local es">Tengo un barrio donde desaparecen los colores. En el modo BULLING no hay nadie en las calles.
+
+¿Qué canción elegirías para este paseo?</p><p lang="pt" dir="ltr" class="post local pt">Tenho um bairro onde as cores desaparecem. No modo BULLING, não há ninguém nas ruas.
+
+Que música você escolheria para essa caminhada?</p><p lang="ru" dir="ltr" class="post local ru">У меня есть район, где пропадают все цвета. В режиме BULLING на этих улицах ни души.
+
+Какую песню ты включишь на прогулке?</p><div class="controls"><button data-copy="#p4 .post" type="button">Копировать текст</button><a data-image="i4">Сохранить JPG ↓</a></div></details><details id="p5" ><summary><span class="num">06</span>Столовая №140</summary><p lang="uk" dir="ltr" class="post local uk">У лікарні №6 дві їдальні. На п’ятому поверсі їсть персонал. А це перший, кімната 140. Кришталь, порцеляна.
+
+Кому тут накрили на стіл?</p><p lang="zh" dir="ltr" class="post local zh">六号医院有两间餐厅。五楼是员工餐厅，眼前这间在一楼，门牌号是 140。水晶杯，瓷餐盘。
+
+这一桌是为谁准备的？</p><p lang="ja" dir="ltr" class="post local ja">第6病院の食堂は二つ。5階は職員用。ここは1階の140号室。クリスタルのグラスに磁器の皿。
+
+誰のために用意された席だろう？</p><p lang="ar" dir="rtl" class="post local ar">في مستشفى رقم ٦ قاعتان للطعام. يتناول الموظفون طعامهم في الطابق الخامس. أما هنا ففي الغرفة ١٤٠ في الطابق الأول كؤوس من الكريستال وأطباق من الخزف.
+
+لمن أُعدّت هذه المائدة؟</p><p lang="es" dir="ltr" class="post local es">El Hospital n.º 6 tiene dos comedores. El personal come en el quinto piso. Aquí, en la sala 140 del primero, hay copas de cristal y platos de porcelana.
+
+¿Para quién está puesta la mesa?</p><p lang="pt" dir="ltr" class="post local pt">O Hospital nº 6 tem dois refeitórios. A equipe come no quinto andar. Aqui, na sala 140 do primeiro andar, há taças de cristal e pratos de porcelana.
+
+Para quem puseram a mesa?</p><p lang="ru" dir="ltr" class="post local ru">В больнице №6 две столовые. На пятом этаже обедает персонал. А это первый, комната 140. Хрусталь, фарфор.
+
+Для кого накрыли стол?</p><div class="controls"><button data-copy="#p5 .post" type="button">Копировать текст</button><a data-image="i5">Сохранить JPG ↓</a></div></details>
+</main>
+<details><summary>Предложение партнёру</summary>
+<p class="post" id="pitch" lang="uk">Вітаю! Я автор проєкту Last Resort. Для віртуального метал-гурту Ц.Я. готуємо закриту трансляцію з обмеженою кількістю квитків. Пропоную створити для вашого бренду коротке відео, яке захочеться слухати в навушниках. Спершу чуємо голос зовсім близько, потім — відлуння під склепінням станції. У фінальному кадрі покажемо вашу модель навушників.
+
+Це пропозиція платної співпраці. Вартість виробництва, рекламне маркування та умови публікації на ваших сторінках узгодимо окремо. Чи надіслати розкадрування?</p><button data-copy="#pitch" type="button">Копировать предложение</button>
+<div class="explain">Пример для бренда наушников. До отправки согласовать демонстрацию звука, использование модели, авторские права и бюджет. Охваты не обещаны.</div></details>
+<div class="tail">Для первого теста учитывай отдельно запросы о трансляции, обращения партнёров и оплаченные билеты. Один зритель может написать несколько раз. Никакие данные из этого макета не отправляются.</div>
+<noscript><p>Тексты можно выделить вручную. Для сохранения удерживай изображение.</p></noscript><output id="status" aria-live="polite"></output>
+<script>
+const all=s=>Array.from(document.querySelectorAll(s)),one=s=>document.querySelector(s);
+let timer;
+function toast(s){one('#status').textContent=s;clearTimeout(timer);timer=setTimeout(()=>one('#status').textContent='',2200)}
+function pick(){
+const locale=one('input:checked').id.slice(5);
+for(const a of all('[data-image]')){
+let id=a.dataset.image==='locale'?'i'+locale:a.dataset.image;
+a.href=one('#'+id).src;if(id!=='ava') a.download='Last_Resort_'+id.slice(1)+'.jpg'
+}}
+const choose=()=>{const v=new URLSearchParams(location.search).get('lang');const next=all('input[name=lang]').find(r=>r.id==='lang-'+v);if(next)next.checked=true;pick()};
+for(const r of all('input[name=lang]'))r.addEventListener('change',()=>{
+ pick();
+ if(location.protocol==='https:'||location.protocol==='http:'){
+ const url=new URL(location.href);url.searchParams.set('lang',r.id.slice(5));history.replaceState(null,'',url.href);
+ }
+});
+choose();window.addEventListener('pageshow',choose);
+for(const a of all('.feed a'))a.onclick=e=>{e.preventDefault();let block=one(a.hash);block.open=true;block.scrollIntoView({block:'start'})};
+for(const b of all('[data-copy]'))b.onclick=async()=>{
+let el=all(b.dataset.copy).find(n=>n.getClientRects().length);if(!el)return;
+try{await navigator.clipboard.writeText(el.innerText);toast('Скопировано')}catch{let s=window.getSelection();s.removeAllRanges();let r=document.createRange();r.selectNodeContents(el);s.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch{}if(ok)s.removeAllRanges();toast(ok?'Скопировано':'Текст выделен. Выбери «Копировать».')}
+}
+</script></body></html>
