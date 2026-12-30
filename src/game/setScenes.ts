@@ -1,3 +1,4 @@
+import { liveDetails } from "./liveDetails";
 import {liveLook} from "./liveLook";
 import { isLive, liveLabel, liveLocations, type LiveKey } from "./liveLocations";
 import { liveSets } from "./liveSets";
@@ -265,6 +266,7 @@ export async function loadSet(key: SetKey) {
       });
       mounts.forEach((mount, i) => mount.add(i ? scene.clone() : scene));
     }
+    liveDetails(set,key,mounts);
     await liveLook(set,key,mounts);
     return set;
   }
