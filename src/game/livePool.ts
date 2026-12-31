@@ -1,3 +1,4 @@
+import { poolExterior } from "./poolExterior";
 import * as T from "three";
 import { kit, type Point } from "./setKit";
 import {
@@ -148,22 +149,6 @@ function skyline(k: StageKit) {
     c.ellipse(x, y, 6 + rnd() * 76, rnd() * 4, 0, 0, tau);
     c.fill();
   }
-  for (let layer = 0; layer < 3; layer++) {
-    for (let x = 0; x < 2048;) {
-      const w = 8 + Math.floor(rnd() * 34),
-        y = 483 + layer * 10 - Math.floor(rnd() ** 3 * 50);
-      c.fillStyle = ["#545d77", "#29334b", "#162134"][layer];
-      c.fillRect(x, y, w, 603 - y);
-      c.fillRect(x + 3, y - 3, w / 3, 4);
-      for (let a = x + 2; a < x + w - 2; a += 4)
-        for (let b = y + 3; b < 520; b += 4)
-          if (rnd() < 0.179) {
-            c.fillStyle = rnd() < 0.6 ? "#ebbc8d" : "#87aacc";
-            c.fillRect(a, b, 1.48, 1.27);
-          }
-      x += w;
-    }
-  }
   // Large-scale cloud structure, seeded in the panorama so it stays fixed when panning.
   const cloud = document.createElement("canvas");
   c.save();
@@ -233,6 +218,7 @@ export function livePool() {
   const k = kit(),
     { box, light } = k;
   skyline(k);
+  k.root.add(poolExterior());
   dome(k);
   // 25 m basin. Individual lane ends, overflow channels and starting blocks.
   box("tile", 0xb4d3d9, 0, -0.065, 0, 12.5, 0.13, 25);

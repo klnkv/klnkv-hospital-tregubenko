@@ -43,6 +43,34 @@ vec3 lrSources(vec3 p, vec3 ray, float spread) {
   }
   return energy;
 }
+// Find the exit of a ray from the curved canopy or its vertical skirt.
+// The second specular hit uses the smooth shell rather than tracing each rib.
+vec3 lrBounce(vec3 p,vec3 ray,float blur){
+  vec3 radius=vec3(10.8,6.45,17.75);
+  vec3 q=(p-vec3(0.,6.25,0.))/radius;
+  vec3 d=ray/radius;
+  float a=dot(d,d),b=dot(q,d);
+  float t=(sqrt(max(0.,b*b-a*(dot(q,q)-1.)))-b)/a;
+  if(q.y+t*d.y<0.){
+    a=dot(d.xz,d.xz);
+    if(a<.000001)return vec3(0.);
+    b=dot(q.xz,d.xz);
+    t=(sqrt(max(0.,b*b-a*(dot(q.xz,q.xz)-1.)))-b)/a;
+  }
+  vec3 hit=p+t*ray;
+  if(t<.22||hit.y<2.34)return vec3(0.);
+  vec3 v=q+t*d;
+  v.y=max(0.,v.y);
+  vec3 n=normalize(v/radius);
+  float strength=.082+.44*pow(1.-clamp(dot(n,ray),0.,1.),5.);
+  return lrSources(hit,reflect(ray,n),blur+.024)*strength;
+}
+float lrMottle(vec2 p) {
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  vec4 h=fract(sin(dot(i,vec2(17.3,51.7))+vec4(0.,17.3,51.7,69.))*1843.);
+  return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);
+}
 `;
 
 // Linear, independent scalar masks from the Cycles master, with mipmaps for
@@ -92,6 +120,9 @@ export function poolGlass(weather: T.Texture) {
         vec3 micro=texture2D(weather,st).rgb;
         vec3 traces=texture2D(weather,st*.41+panel.bb).rgb;
         float vapour=clamp(traces.g*1.75+micro.g+seal*traces.b,0.,1.);
+        float trail=lrMottle(st*vec2(43.,2.9)+panel.rr);
+        float runs=smoothstep(.54,.93,trail)*(.12+seal*.73)*panel.b;
+        vapour=clamp(vapour+runs,0.,1.);
         float film=clamp((.09+.23*seal+.31*vapour)*panel.g+.052*panel.b,0.,1.);
         vec3 n=normalize(paneN + vec3(.0025*sin(16.*st.x+panel.b),
                    .002*sin(st.y*14.),.0015*sin(st.x*24.))*(.3+panel.r));
@@ -103,7 +134,7 @@ export function poolGlass(weather: T.Texture) {
         float spread=.009+.032*film+.034*micro.g+.019*micro.r;
         // A second, softer lobe accounts for haze around the light, especially
         // at the rubber seals where droplets collect.
-        vec3 lamps=lrSources(paneP,ray,spread);
+        vec3 lamps=lrSources(paneP,ray,spread)+lrBounce(paneP,ray,spread);
         vec3 haze=lrSources(paneP,ray,spread*3.1);
         lamps = (lamps+.48*haze)*vec3(1.59,2.52,2.97);
         vec3 tint=mix(vec3(.008,.027,.064),vec3(.065,.164,.29),.5+.5*ray.y);
@@ -161,9 +192,14 @@ export const basinLight = /* glsl */ `
        vec3(variation-.5,0.,lrTileHash(cell.yx+71.)-.5)*.016);
     vec3 ray=reflect(-view,n);
     float spread=mix(.066,.021,wet)+.015*variation+.033*weather.r;
-    vec3 spec=lrSources(p,ray,spread);
+    vec3 spec=lrSources(p,ray,spread)+lrBounce(p,ray,spread);
     float f=.27+.73*pow(1.-clamp(dot(n,view),0.,1.),4.);
     float damp=clamp(.99-.18*wet+.23*(variation-.5)+.52*broad+.71*(film-.38),.45,1.31);
+    float grout=1.-smoothstep(.0,.077,min(abs(fract(pos.x*4.+.5)-.5),abs(fract(pos.y*4.+.5)-.5)));
+    float deposit=lrMottle(pos*1.3)*.61+lrMottle(pos*5.3)*.39;
+    float edgeWet=exp(-max(0.,min(6.25-abs(p.x),12.5-abs(p.z)))*1.45);
+    damp*=1.+.36*(deposit-.46)-(.32*edgeWet+.16*grout)*deposit;
+    gloss*=.73+.48*deposit+.13*edgeWet;
     float grazing=1.-smoothstep(.13,.65,view.y);
     float skyFilm=.41+.52*grazing;
     if(seam) outgoingLight=mix(outgoingLight,vec3(.068,.11,.165),.62);
@@ -182,6 +218,10 @@ export const basinLight = /* glsl */ `
     outgoingLight+=cool*bounce*(.37+diffuseColor.rgb)*(.42+.58*rim);
     outgoingLight+=vec3(1.,.022,.044)*(.089*exp(-abs(p.x)*.98-abs(p.z+12.5)));
     outgoingLight+=lrSources(p,reflect(-view,worldN),.076)*.12;
+    float horizontal=abs(p.x)>6.2?p.z:p.x;
+    float run=lrMottle(vec2(horizontal*6.,p.y*.67));
+    float oxide=smoothstep(.52,.92,run)*exp(-abs(p.y-1.98)*2.7);
+    outgoingLight*=1.-oxide*vec3(.16,.30,.37);
     float band=exp(-abs(p.y-2.19)*3.);
     outgoingLight+=vec3(.26,.003,.008)*band*exp(-.12*abs(p.z+4.))*(1.-rim);
     outgoingLight+=vec3(.012,.008,.019)*exp(-abs(p.y-1.4));
