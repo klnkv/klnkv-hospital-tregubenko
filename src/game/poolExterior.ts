@@ -85,27 +85,39 @@ export function poolExterior() {
       }
       void main(){
         float dist=distance(cameraPosition,world);
-        vec2 grid=facade/vec2(1.31+fract(info.x)*.98,2.68);
-        vec2 id=floor(grid)+info.x;
+        float type=hash(vec2(info.x,info.z));
+        float ribbon=step(.68,type);
+        float pitch=mix(2.82,1.46,type);
+        vec2 grid=facade/vec2(pitch,2.6+.45*fract(info.x));
+        vec2 id=floor(grid)+info.x+info.z*15.;
         vec2 q=fract(grid);
-        vec2 e=max(fwidth(grid)*.68,vec2(.025));
-        vec2 frame=abs(q-.5)-vec2(.255,.22);
+        vec2 e=max(fwidth(grid)*.82,vec2(.026));
+        vec2 opening=mix(vec2(.27,.237),vec2(.44,.296),ribbon);
+        vec2 frame=abs(q-.5)-opening;
         vec2 edge=1.-smoothstep(-e,e,frame);
         float glass=edge.x*edge.y;
-        float light=hash(id);
-        vec3 wall=vec3(.043,.09,.154)*(.61+.48*info.z+.19*fract(info.x));
-        vec3 color=wall*.72;
+        float unitSeed=hash(vec2(floor(id.x*.5),id.y));
+        float level=hash(vec2(info.x,id.y));
+        float light=mix(hash(id),unitSeed,.36)+.14*level;
+        vec3 wall=vec3(.057,.103,.17)*(.54+.49*info.z+.15*type);
+        vec3 color=wall*.76;
         if(info.y<.5){
-          float slat=smoothstep(.009,.047,abs(q.y-.08));
-          color=wall*(.67+.33*slat)*(.82+.18*hash(id*.19));
-          color=mix(color,vec3(.023,.052,.094),glass*.8);
-          float curtain=smoothstep(.19,.26,q.y-.26*hash(id+4.));
-          vec3 bulb=mix(vec3(.51,.73,.88),vec3(1.,.69,.39),step(.39,hash(id+7.)));
-          color+=bulb*(.7*glass*curtain+.23*exp(-9.*length(max(frame,vec2(0.)))))*
-            smoothstep(.61,.97,light);
+          float slab=smoothstep(.009,.083,abs(q.y-.08));
+          float reveal=smoothstep(.0,.13,abs(q.x-.07));
+          color=wall*(.56+.44*slab)*(.75+.25*reveal)*(.74+.29*level);
+          float sky=smoothstep(1.,16.,world.y);
+          color=mix(color,vec3(.013,.032,.061)+vec3(.07,.089,.12)*sky,glass);
+          float split=1.-.85*(1.-smoothstep(.003,.036+e.x,abs(q.x-.49)));
+          float blind=smoothstep(.18,.27,q.y-.39*hash(id+4.));
+          float room=split*blind*mix(.43,1.,hash(id+2.));
+          vec3 bulb=mix(vec3(.49,.71,.87),vec3(1.,.71,.45),step(.32,unitSeed));
+          float glow=exp(-6.*length(max(frame,vec2(0.))));
+          color+=bulb*(1.09*glass*room+.22*glow)*smoothstep(.63,.96,light);
+          color+=vec3(.05,.076,.111)*glass*(1.-q.y);
         }
-        float haze=smoothstep(21.,111.,dist);
-        color=mix(color,vec3(.39,.47,.61),.052+.58*haze);
+        float haze=smoothstep(22.,105.,dist);
+        float mist=1.-smoothstep(-.5,11.,world.y);
+        color=mix(color,vec3(.39,.47,.61),.04+.51*haze+.12*mist);
         gl_FragColor=vec4(color,1.);
       }`,
     toneMapped: false,

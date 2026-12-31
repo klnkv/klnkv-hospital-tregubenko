@@ -120,9 +120,10 @@ export function poolGlass(weather: T.Texture) {
         vec3 micro=texture2D(weather,st).rgb;
         vec3 traces=texture2D(weather,st*.41+panel.bb).rgb;
         float vapour=clamp(traces.g*1.75+micro.g+seal*traces.b,0.,1.);
+        float mist=lrMottle(st*4.2+panel.rb)*.58+lrMottle(st*13.)*.28+lrMottle(st*34.)*.14;
         float trail=lrMottle(st*vec2(43.,2.9)+panel.rr);
         float runs=smoothstep(.54,.93,trail)*(.12+seal*.73)*panel.b;
-        vapour=clamp(vapour+runs,0.,1.);
+        vapour=clamp(vapour+runs+.39*smoothstep(.51,.8,mist)*(.21+seal),0.,1.);
         float film=clamp((.09+.23*seal+.31*vapour)*panel.g+.052*panel.b,0.,1.);
         vec3 n=normalize(paneN + vec3(.0025*sin(16.*st.x+panel.b),
                    .002*sin(st.y*14.),.0015*sin(st.x*24.))*(.3+panel.r));
@@ -141,7 +142,7 @@ export function poolGlass(weather: T.Texture) {
         float glint=micro.r*.95+micro.b*.6+vapour*.4;
         vec3 spec=lamps*(.88+glint)*fresnel;
         float a=clamp(.06+film*.55+fresnel*.56+max(spec.r,spec.b)*1.89,.07,.94);
-        gl_FragColor=vec4(tint*(.42+film+glint)+spec*1.85/a, a);
+        gl_FragColor=vec4(tint*(.32+film+glint+.25*mist)+spec*1.85/a, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -183,28 +184,41 @@ export const basinLight = /* glsl */ `
     float grit=texture2D(map,pos*.184+vec2(.42,.31)).g;
     float film=texture2D(map,pos*.39+vec2(.18,.2)).r;
     vec3 weather=texture2D(lrWeather,pos*.65).rgb;
-    float wet=smoothstep(.23,.63,.47*grit+.53*film+.16*broad+.12*variation);
+    // Moisture follows a fractured, continuous field across adjacent tiles.
+    vec2 warped=pos+vec2(film,grit)*.38;
+    float moisture=.5*lrMottle(warped*.72)+.27*lrMottle(warped*2.9)
+                  +.16*lrMottle(pos*9.)+.07*lrMottle(pos*32.);
+    float wet=smoothstep(.32,.68,moisture+.24*(grit-.4)+.07*(variation-.5));
+    float glaze=smoothstep(.54,.595,moisture+.1*(film-.42));
     bool seam=p.y>.0008 && p.y<.0026;
     // Grout, painted lane markings and glaze have different responses.
     float sheen=seam ? .46 : (p.y>.003 ? .79 : 1.);
-    float gloss=mix(.37,1.19,wet)*sheen;
-    vec3 n=normalize(mix(vec3(0.,1.,0.),worldN,.76)+
+    float gloss=mix(.38,1.28,wet)*sheen;
+    vec3 n=normalize(mix(vec3(0.,1.,0.),worldN,.98-.72*glaze)+
        vec3(variation-.5,0.,lrTileHash(cell.yx+71.)-.5)*.016);
     vec3 ray=reflect(-view,n);
-    float spread=mix(.066,.021,wet)+.015*variation+.033*weather.r;
+    float spread=mix(.083,.023,wet)+.014*variation-.008*glaze+.033*weather.r;
     vec3 spec=lrSources(p,ray,spread)+lrBounce(p,ray,spread);
     float f=.27+.73*pow(1.-clamp(dot(n,view),0.,1.),4.);
     float damp=clamp(.99-.18*wet+.23*(variation-.5)+.52*broad+.71*(film-.38),.45,1.31);
     float grout=1.-smoothstep(.0,.077,min(abs(fract(pos.x*4.+.5)-.5),abs(fract(pos.y*4.+.5)-.5)));
     float deposit=lrMottle(pos*1.3)*.61+lrMottle(pos*5.3)*.39;
     float edgeWet=exp(-max(0.,min(6.25-abs(p.x),12.5-abs(p.z)))*1.45);
-    damp*=1.+.36*(deposit-.46)-(.32*edgeWet+.16*grout)*deposit;
-    gloss*=.73+.48*deposit+.13*edgeWet;
+    damp*=1.06-.21*glaze+.57*(deposit-.46)-(.32*edgeWet+.16*grout)*deposit;
+    gloss*=.69+.52*deposit+.14*edgeWet+.15*glaze;
+    // Reflected pool lip and dark baffles occlude the sky at shallow angles.
+    vec2 tEdge=(vec2(6.25,12.5)-sign(ray.xz)*p.xz)/max(abs(ray.xz),vec2(.001));
+    float height=min(tEdge.x,tEdge.y)*ray.y;
+    float skyVis=smoothstep(1.8,2.78,height);
+    vec2 portal=p.xy+ray.xy*(p.z+13.49)/max(.01,-ray.z);
+    float blocked=(1.-smoothstep(2.9,3.5,abs(portal.x)))*smoothstep(2.,2.65,portal.y)
+                 *(1.-smoothstep(7.67,8.34,portal.y))*step(.01,-ray.z);
+    skyVis*=1.-.93*blocked;
     float grazing=1.-smoothstep(.13,.65,view.y);
     float skyFilm=.41+.52*grazing;
     if(seam) outgoingLight=mix(outgoingLight,vec3(.068,.11,.165),.62);
     outgoingLight*=mix(vec3(.49,.68,.89),vec3(.79,.78,.94),grazing)*damp*skyFilm;
-    outgoingLight+=vec3(.066,.065,.096)*grazing*gloss;
+    outgoingLight+=vec3(.054,.079,.109)*grazing*gloss*(.28+.94*skyVis);
     outgoingLight+=vec3(.006,.032,.037)*exp(-.38*(6.25-abs(p.x)));
     outgoingLight+=cool*led*(.16/(d2+.2))*diffuseColor.rgb;
     outgoingLight+=spec*gloss*(.56+1.18*f)*(1.+weather.r*.62);
@@ -220,8 +234,8 @@ export const basinLight = /* glsl */ `
     outgoingLight+=lrSources(p,reflect(-view,worldN),.076)*.12;
     float horizontal=abs(p.x)>6.2?p.z:p.x;
     float run=lrMottle(vec2(horizontal*6.,p.y*.67));
-    float oxide=smoothstep(.52,.92,run)*exp(-abs(p.y-1.98)*2.7);
-    outgoingLight*=1.-oxide*vec3(.16,.30,.37);
+    float oxide=smoothstep(.43,.86,run)*exp(-abs(p.y-1.98)*2.7);
+    outgoingLight*=1.-oxide*vec3(.23,.36,.42);
     float band=exp(-abs(p.y-2.19)*3.);
     outgoingLight+=vec3(.26,.003,.008)*band*exp(-.12*abs(p.z+4.))*(1.-rim);
     outgoingLight+=vec3(.012,.008,.019)*exp(-abs(p.y-1.4));
