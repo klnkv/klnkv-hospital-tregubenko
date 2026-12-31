@@ -49,12 +49,14 @@ function dome(k: StageKit) {
   };
   const pane: number[] = [],
     colors: number[] = [],
+    edges: number[] = [],
     rng = seeded(534);
   function glass(a: T.Vector3, b: T.Vector3, c: T.Vector3, d: T.Vector3) {
-    const amount = 0.34 + 0.66 * rng();
+    const seed = [rng(), 0.42 + 0.58 * rng(), 0.26 + 0.74 * rng()];
+    edges.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
     for (const v of [a, b, c, a, c, d]) {
       pane.push(...v.toArray());
-      colors.push(amount * 0.21, amount * 0.5, amount * 0.85);
+      colors.push(...seed);
     }
   }
   for (let i = 0; i < 48; i++) {
@@ -101,22 +103,26 @@ function dome(k: StageKit) {
   k.root.add(m);
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(pane, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(edges, 2));
   geo.computeVertexNormals();
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   k.root.add(
-    new T.Mesh(
-      geo,
-      new T.MeshStandardMaterial({
-        roughness: 0.18,
-        metalness: 0.22,
-        transparent: true,
-        vertexColors: true,
-        opacity: 0.16,
-        side: T.DoubleSide,
-        depthWrite: false,
-        forceSinglePass: true,
-        toneMapped: false,
-      }),
+    Object.assign(
+      new T.Mesh(
+        geo,
+        new T.MeshStandardMaterial({
+          roughness: 0.18,
+          metalness: 0.22,
+          transparent: true,
+          vertexColors: true,
+          opacity: 0.16,
+          side: T.DoubleSide,
+          depthWrite: false,
+          forceSinglePass: true,
+          toneMapped: false,
+        }),
+      ),
+      { name: "L09 • glass" },
     ),
   );
 }
@@ -126,24 +132,24 @@ function skyline(k: StageKit) {
   canvas.height = 1024;
   const c = canvas.getContext("2d")!,
     rnd = seeded(421);
-  const g = c.createLinearGradient(0, 230, 0, 527);
-  g.addColorStop(0, "#081324");
-  g.addColorStop(0.52, "#214879");
-  g.addColorStop(0.8, "#768caa");
-  g.addColorStop(0.95, "#ccaaa0");
+  const g = c.createLinearGradient(0, 150, 0, 527);
+  g.addColorStop(0, "#063563");
+  g.addColorStop(0.52, "#285c90");
+  g.addColorStop(0.8, "#597aa3");
+  g.addColorStop(0.95, "#d19893");
   g.addColorStop(1, "#435278");
   c.fillStyle = g;
   c.fillRect(0, 0, 2048, 1024);
-  for (let i = 0; i < 760; i++) {
+  for (let i = 0; i < 2650; i++) {
     const x = rnd() * 2048,
-      y = 360 + rnd() * 120;
-    c.fillStyle = "rgba(215,172,189," + rnd() * 0.035 + ")";
+      y = 85 + rnd() * 395;
+    c.fillStyle = "rgba(215,172,189," + rnd() * 0.025 + ")";
     c.beginPath();
     c.ellipse(x, y, 6 + rnd() * 76, rnd() * 4, 0, 0, tau);
     c.fill();
   }
   for (let layer = 0; layer < 3; layer++) {
-    for (let x = 0; x < 2048; ) {
+    for (let x = 0; x < 2048;) {
       const w = 8 + Math.floor(rnd() * 34),
         y = 483 + layer * 10 - Math.floor(rnd() ** 3 * 50);
       c.fillStyle = ["#545d77", "#29334b", "#162134"][layer];
@@ -153,12 +159,36 @@ function skyline(k: StageKit) {
         for (let b = y + 3; b < 520; b += 4)
           if (rnd() < 0.179) {
             c.fillStyle = rnd() < 0.6 ? "#ebbc8d" : "#87aacc";
-            c.fillRect(a, b, 1.7, 1.3);
+            c.fillRect(a, b, 1.48, 1.27);
           }
       x += w;
     }
   }
-  const map = new T.CanvasTexture(canvas);
+  // Large-scale cloud structure, seeded in the panorama so it stays fixed when panning.
+  const cloud = document.createElement("canvas");
+  c.save();
+  for (const n of [28, 56, 112, 224, 448]) {
+    cloud.width = n;
+    cloud.height = n / 2;
+    const q = cloud.getContext("2d")!;
+    const field = q.createImageData(n, n / 2);
+    for (let i = 0; i < field.data.length; i += 4) {
+      const l = rnd() ** 2;
+      field.data.set([l * 218, l * 219, 70 + l * 175, 255], i);
+    }
+    q.putImageData(field, 0, 0);
+    c.globalAlpha = 0.085 / (1 + n / 220);
+    c.drawImage(cloud, 0, 0, 2048, 500);
+  }
+  c.restore();
+  // Atmospheric diffusion affects only the exterior, never the controller or structure.
+  const matte = document.createElement("canvas");
+  matte.width = canvas.width;
+  matte.height = canvas.height;
+  const skyCtx = matte.getContext("2d")!;
+  skyCtx.filter = "blur(0.35px)";
+  skyCtx.drawImage(canvas, 0, 0);
+  const map = new T.CanvasTexture(matte);
   map.colorSpace = T.SRGBColorSpace;
   const sky = new T.Mesh(
     new T.SphereGeometry(115, 64, 48),
@@ -183,7 +213,7 @@ function ladder(k: StageKit, x: number, z: number) {
       ],
       0.032,
       0xd1dde2,
-      0.5,
+      0.83,
     );
     k.tube("shine", 0x919aa0, x + s * 0.32, rim + 0.01, a, 0.084, 0.03);
   }
@@ -268,32 +298,33 @@ export function livePool() {
       const z = i * 4.56;
       box("iron", 0x2c3c46, s * 6.215, 1.74, z, 0.04, 0.145, 0.86);
       box("lamp", 0xc4f6ff, s * 6.184, 1.74, z, 0.022, 0.058, 0.787);
-      const soft = glow(k, [s * 6.14, 1.74, z], 2.2, 0.91, "#a5eaff", 0.58);
-      soft.rotation.y = Math.PI / 2;
+      const power = 0.92 + 0.08 * Math.sin(i * 3.1 + s * 2.3 + 0.4);
+      for (const [width, height, alpha] of [
+        [2.25, 1.53, 0.59],
+        [1.94, 0.4, 0.98],
+      ]) {
+        const soft = glow(
+          k,
+          [s * 6.11, 1.74, z],
+          width,
+          height,
+          "#c1efff",
+          alpha * power,
+        );
+        soft.rotation.y = Math.PI / 2;
+      }
     }
     for (const z of [-8.4, 1.12, 9.24]) ladder(k, s * 6.25, z);
   }
-  // Vertical red opening between opaque baffles. The red spill runs over dry grout.
+  // The reflected image of this opening is evaluated separately on each material.
   for (const s of [-1, 1])
     box("iron", 0x101319, s * 1.76, 5.17, -13.49, 2.92, 5.67, 0.23);
-  box("lamp", 0xff0012, 0, 5.17, -13.574, 0.64, 5.66, 0.028);
-  glow(k, [0, 5.15, -13.32], 3.8, 8.7, "#ff0916", 0.82);
-  glow(k, [0, 5.19, -13.26], 9.2, 8.2, "#ff0510", 0.39, true);
-  for (const [w, h, alpha] of [
-    [4.83, 2.95, 0.81],
-    [1.35, 3.6, 0.98],
-  ]) {
-    glow(k, [0, 1.13, -12.42], w, h, "#ff0918", alpha);
-  }
-  for (const [w, h, alpha] of [
-    [4.2, 20, 0.67],
-    [1.5, 20, 0.95],
-    [0.51, 19, 0.87],
-  ]) {
-    const strip = glow(k, [0, 0.011, -7.6], w, h, "#ff0719", alpha);
-    strip.rotation.x = -Math.PI / 2;
-  }
-  const sun = new T.DirectionalLight(0xaacbff, 0.77);
+  box("lamp", 0xff5443, 0, 5.17, -13.574, 0.64, 5.66, 0.028);
+  glow(k, [0, 5.15, -13.32], 2.48, 9.1, "#ff0613", 0.94);
+  glow(k, [0, 5.17, -13.38], 0.86, 9.55, "#ff8470", 0.86);
+  glow(k, [0, 5.19, -13.26], 8.6, 8.2, "#ff0510", 0.31, true);
+  glow(k, [0, 1.13, -12.42], 5.4, 4.45, "#ff0918", 0.24);
+  const sun = new T.DirectionalLight(0xaacbff, 0.48);
   sun.position.set(-6, 12, 2);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
@@ -310,13 +341,17 @@ export function livePool() {
   sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.normalBias = 0.02;
   k.root.add(sun);
-  light(0, 3.2, -11.82, 28, 9).color.setHex(0xff0921);
+  light(0, 3.2, -11.82, 10, 9).color.setHex(0xff0921);
   for (const s of [-1, 1]) {
-    light(5.86 * s, 1.72, 0.28, 14, 7.8).color.setHex(0x55cdff);
-    light(5.86 * s, 1.72, -8.56, 16, 7.8).color.setHex(0x4bbcff);
+    light(5.86 * s, 1.72, 0.28, 3.2, 7.8).color.setHex(0x55cdff);
+    light(5.86 * s, 1.72, -8.56, 3.5, 7.8).color.setHex(0x4bbcff);
   }
   light(-0.65, 1.88, 4.78, 1.55, 3.4).color.setHex(0x93cbff);
   light(0, 1.56, 3, 1.3, 4).color.setHex(0xff1629);
   rig(k, 4.04);
+  for (const x of [-0.265, 0.265]) {
+    const pin = glow(k, [x, 1.01, 4.16], 0.106, 0.089, "#93ddff", 0.82);
+    pin.rotation.x = -0.42;
+  }
   return k.finish();
 }

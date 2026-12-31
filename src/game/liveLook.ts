@@ -1,3 +1,11 @@
+import {
+  basinFunctions,
+  basinLight,
+  poolWeather,
+  poolGlass,
+  poolLens,
+  poolChrome,
+} from "./poolOptics";
 import * as T from "three";
 import type { LiveKey } from "./liveLocations";
 import { publicUrl } from "./constants";
@@ -142,6 +150,7 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
       );
     return maps.get(file)!;
   }
+  const wetMap = pool ? poolWeather() : null;
   const tasks: Promise<void>[] = [];
   root.traverse((obj) => {
     if (
@@ -152,23 +161,25 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
     const m = obj.material;
     m.envMap = env;
     m.envMapIntensity = indirect;
-    if (pool && m.transparent && m.vertexColors) {
-      m.envMapIntensity = 0.95;
-      m.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `
-          float grazing=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-          diffuseColor.a=clamp(.105+.51*grazing,.1,.7);
-          #include <opaque_fragment>`,
-        );
-      };
+    if (wetMap && obj.name === "L09 • glass") {
+      tasks.push(
+        wetMap.then((weather) => {
+          obj.material = poolGlass(weather);
+          m.dispose();
+        }),
+      );
+      return;
+    }
+    if (pool && obj.geometry.type === "TubeGeometry" && m.metalness > 0.5) {
+      poolChrome(m);
     }
     if (!obj.name.startsWith("b:")) return;
     const f = obj.name.slice(2),
       spec = finish[f];
     if (!spec) return;
     const [code, scale, strength, rough, gray] = spec;
+    const basin =
+      wetMap && (f === "tile" || f === "enamel") && obj.parent === root;
     const gloss = f === "tile" || f === "enamel",
       metal = f === "iron" || f === "shine";
     tasks.push(
@@ -178,6 +189,7 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
           texture(code, "NormalGL"),
           texture(code, code === "R06" ? "Roughness" : "ARM"),
         ]);
+        const weather = basin ? await wetMap : null;
         m.map = albedo;
         m.bumpMap = null;
         m.normalMap = normal;
@@ -185,8 +197,10 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
         m.roughnessMap = arm;
         m.roughness = rough;
         if (metal) m.metalness = f === "shine" ? 0.74 : 0.43;
-        m.customProgramCacheKey = () => key + "-live-" + f;
+        m.customProgramCacheKey = () =>
+          key + "-live-" + f + (basin ? "-basin" : "");
         m.onBeforeCompile = (s) => {
+          if (basin) s.uniforms.lrWeather = { value: weather };
           s.uniforms.desk = { value: center };
           const vary =
             "varying vec3 lrP; varying vec2 lrSize; varying vec2 lrUV;\n";
@@ -206,6 +220,7 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
             );
           s.fragmentShader =
             vary +
+            (basin ? basinFunctions : "") +
             "uniform vec3 desk;\n" +
             s.fragmentShader
               .replace(
@@ -297,7 +312,8 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
               )
               .replace(
                 "#include <opaque_fragment>",
-                `outgoingLight*=occlusion;
+                `${basin ? basinLight : ""}
+ outgoingLight*=occlusion;
  #include <opaque_fragment>`,
               );
         };
@@ -307,4 +323,5 @@ export async function liveLook(root: T.Group, key: LiveKey, mounts: T.Group[]) {
     );
   });
   await Promise.all(tasks);
+  if (pool) root.add(poolLens());
 }
