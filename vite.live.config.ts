@@ -19,6 +19,7 @@ export default defineConfig({
           "maps/atlas.svg",
           "maps/brama.svg",
           "sets/brama",
+          "materials/r10",
           "studio",
         ]) {
           cpSync(path("./public/" + entry), path("./dist-live/" + entry), {

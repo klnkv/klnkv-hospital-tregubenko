@@ -513,3 +513,36 @@
   border: 1px solid #40545a;
   min-height: 32px;
 }
+
+/* L09 — preserve the camera gate, including the console at the lower edge. */
+.la-picture:has(.la-still[href*="live-pool.webp"]) {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: none;
+}
+.la-picture .la-still[href*="live-pool.webp"] img {
+  object-fit: contain;
+  inset: 0;
+}
+.lr-live-cards button[data-set="live-pool"]:first-child {
+  aspect-ratio: auto;
+  grid-template-rows: minmax(0,1fr) auto;
+  background: #090a0c;
+}
+.lr-live-cards button[data-set="live-pool"]:first-child img {
+  position: static;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  min-height: 0;
+  align-self: center;
+}
+.lr-live-cards button[data-set="live-pool"]:first-child span {
+  background: #18191c;
+  padding: 12px 14px;
+  font-size: clamp(18px,2vw,28px);
+}
+.lr-live-cards button[data-set="live-pool"] small { color: var(--lr); }
+@media (max-width:800px) {
+  .la-side:has(.la-still[href*="live-pool.webp"]) .la-actions { position: static; }
+}

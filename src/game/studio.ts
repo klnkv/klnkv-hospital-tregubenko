@@ -137,7 +137,8 @@ const addresses: Record<string, string> = {
   ward: "F2-204",
   archive: "F5-508",
 };
-export const studios: Studio[] = scenes.map((s) => {
+// Map sketches remain available in the city until their two extra cameras are defined.
+export const studios: Studio[] = scenes.filter((s) => presets[s.key]?.length === 2).map((s) => {
   const live = liveSites.find((v) => v.key === s.key),
     city = typeof s.key === "number",
     key = s.key;
