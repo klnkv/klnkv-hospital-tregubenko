@@ -89,7 +89,7 @@ export const scenes: SceneInfo[] = [
   },
   {
     key: "archive",
-    title: "Архив Жеки",
+    title: "Архив дел",
     area: "08 · 10  /  F5-508",
     eye: [0.45, 1.54, 3.65],
     aim: [-0.5, 1.28, -2.6],
