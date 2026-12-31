@@ -46,7 +46,15 @@ async function main() {
         throw Error("Invalid section " + id);
       fs.writeFileSync(dir + id + ".svg", svg);
       pins[id] = coords;
-      if (frames && id !== "BRAMA") {
+      if (frames && id === "L09") {
+        // Keep the published Cycles camera frames on WebGL re-exports.
+        for (const n of [1, 2, 3]) {
+          fs.copyFileSync(
+            "production/live/L09/optics/L09_Optics_0" + n + ".webp",
+            dir + "L09-" + n + ".webp",
+          );
+        }
+      } else if (frames && id !== "BRAMA") {
         const images = await page.evaluate((k) => window.render(k), id);
         images.forEach((data, i) =>
           fs.writeFileSync(
