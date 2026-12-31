@@ -153,6 +153,10 @@ export function viewSet(stage: HTMLElement, info: SceneInfo) {
         );
       controls.minDistance = r * 0.17;
       controls.maxDistance = dist * 2;
+      // The wider blockouts can exceed 300 m at portrait fit or full zoom-out.
+      if (model.userData.stage === "blockout") {
+        cam.far = Math.max(300, controls.maxDistance + r + 1);
+      }
       controls.update();
     } else {
       cam.fov =

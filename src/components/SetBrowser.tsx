@@ -20,6 +20,7 @@ const options: Record<string, [string, string]> = {
 type Props = {
   initial: string;
   liveOnly?: boolean;
+  fromAtlas?: boolean;
   onExit: () => void;
   onWalk: (room: string) => void;
 };
@@ -28,6 +29,7 @@ export default function SetBrowser({
   onExit,
   onWalk,
   liveOnly = false,
+  fromAtlas = false,
 }: Props) {
   const scenes = liveOnly ? liveScenes : townScenes;
   const [mapKey, setMapKey] = useState<LiveKey | null>(() =>
@@ -60,6 +62,7 @@ export default function SetBrowser({
     if (url.href !== location.href) history.replaceState(null, "", url);
   }, [liveOnly, key, mapKey]);
   const city = info && typeof info.key === "number";
+  const backToAtlas = fromAtlas && !!initial && !isLive(initial) && city && !mapKey;
   const action = isRiver(info?.key)
     ? undefined
     : city
@@ -109,7 +112,8 @@ export default function SetBrowser({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
-        if (info && mapKey && isLive(key)) locate(key);
+        if (backToAtlas) onExit();
+        else if (info && mapKey && isLive(key)) locate(key);
         else if (info) pick("");
         else if (mapKey) locate(null);
         else onExit();
@@ -158,7 +162,7 @@ export default function SetBrowser({
               <small>LAST RESORT TOWN</small>
               <h1>{liveOnly ? "Boiler Room Live" : "Декорации"}</h1>
             </div>
-            {!liveOnly && <button onClick={onExit}>В игру ›</button>}
+            {!liveOnly && <button onClick={onExit}>{fromAtlas ? "← Атлас" : "В игру ›"}</button>}
           </header>
           <div style={{display:"flex",flexWrap:"wrap",gap:8,paddingBottom:14}}><button onClick={()=>location.assign("/live/?atlas=city")}>Все адреса →</button><button onClick={()=>location.assign("/live/?atlas=studio")}>Разрезы · 3 камеры</button><button onClick={()=>location.assign("/live/?atlas=brama")}>↓ Львівська брама · 3D</button></div>
           <section className="lr-live" aria-label="Boiler Room Live">
@@ -240,9 +244,9 @@ export default function SetBrowser({
         <div className="lr-stage">
           <header>
             <button
-              onClick={() => (mapKey && isLive(key) ? locate(key) : pick(""))}
+              onClick={backToAtlas ? onExit : () => (mapKey && isLive(key) ? locate(key) : pick(""))}
             >
-              {mapKey && isLive(key) ? "← Карта" : "← Все"}
+              {backToAtlas ? "← Атлас" : mapKey && isLive(key) ? "← Карта" : "← Все"}
             </button>
             <div>
               <small>{info.area}</small>

@@ -1,3 +1,4 @@
+import { citySetKey, modelStage, modelStageLabel } from "@/game/cityCoverage";
 import {liveSites} from "@/game/liveSites";
 import { liveLabel, matchLive } from "@/game/liveLocations";
 import { ChevronDown, ChevronUp, List, X } from "lucide-react";
@@ -26,6 +27,8 @@ type Props = {
   onEnterHospital: () => void;
   onOpenPassage: (roomId: string) => void;
 };
+
+const indexedCount = TOWN.filter(({ id }) => citySetKey(id) !== undefined).length;
 
 const DISTRICTS: Array<DistrictId | "ALL"> = [
   "ALL",
@@ -137,7 +140,11 @@ export function TownAtlas({
   return (
     <div className="map-sheet town-sheet" role="dialog" aria-label="Карта города">
       <header className="map-header">
-        <h2>Карта города</h2>
+        <h2>Карта города
+          <small className="block text-[11px] text-muted" title="Городские входы в 3D, включая эскизы. Live учитывается отдельно.">
+            3D · {indexedCount}/{TOWN.length}
+          </small>
+        </h2>
         <a className="map-key" href={"/live/?atlas=city&site="+loc.id}>Атлас</a>
         <button type="button" className="map-key list-key"
           aria-expanded={listOpen} aria-controls="town-list" onClick={() => setListOpen(v => !v)}>
@@ -320,6 +327,7 @@ function LocationRow({
         <span className="block truncate text-[11px] text-subtle">
           {DISTRICT_LABEL[loc.district]}
           {loc.hidden ? " · скрыто" : ""}
+          {" · " + modelStageLabel(loc.id)}
         </span>
       </span>
     </button>
@@ -341,11 +349,12 @@ function Pin({
   opacity: number;
   active: boolean;
 }) {
+  const stage = modelStage(loc.id);
   const code=primary?liveSites.find(s=>s.townId===loc.id)?.code:undefined;
   return (
     <div
       data-active={active || undefined}
-      title={`${loc.id}. ${loc.name}`}
+      title={`${loc.id}. ${loc.name} · ${modelStageLabel(loc.id)}`}
       className="absolute z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
       style={{ left, top, opacity, zIndex: active ? 12 : primary ? 10 : 9 }}
     >
@@ -361,6 +370,8 @@ function Pin({
                 background: loc.hidden ? "#141613" : "#e6e2d6",
                 color: loc.hidden ? "#e6e2d6" : "#0b0c0a",
                 borderColor: KIND_COLOR[loc.kind],
+                boxShadow: stage === "blockout" ? "0 0 0 2px #d4a554"
+                  : stage === "existing" ? "0 0 0 2px #76ad94" : undefined,
                 opacity: primary ? 1 : 0.72,
               }
         }
@@ -389,6 +400,7 @@ function Dossier({
   onOpenPassage: (roomId: string) => void;
   onLink: (id: number) => void;
 }) {
+  const setKey = citySetKey(loc.id);
   const scene=liveSites.find(s=>s.townId===loc.id);
   const [expanded, setExpanded] = useState(false);
   const Arrow = expanded ? ChevronDown : ChevronUp;
@@ -412,7 +424,12 @@ function Dossier({
         <span>{scene.building} · {scene.level} · {scene.access}</span>
        </button>}
       <div className="site-actions">
-        {[1,2,3,4,5,6,9,11,15,26,30].includes(loc.id) && <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent" onClick={()=>onSet(loc.id===1?"":loc.id===2?"F1-DINING":String(loc.id))}>{loc.id===1?"Декорации":"Открыть 3D"}</button>}
+        {setKey !== undefined && (
+          <button className="h-10 rounded-md border border-accent px-3 text-sm text-accent"
+            onClick={() => onSet(setKey)}>
+            {loc.id === 1 ? "Декорации" : modelStage(loc.id) === "blockout" ? "Открыть 3D · эскиз" : "Открыть 3D"}
+          </button>
+        )}
         {loc.id === 1 && (
           <button className="map-key return-key" onClick={onEnterHospital}>
             {fromTitle ? "Войти с юга" : "Вернуться в корпус"}
@@ -420,7 +437,7 @@ function Dossier({
         )}
       </div>
       <div id="site-info">
-        <p className="text-xs text-accent">Серии {loc.episodes}</p>
+        <p className="text-xs text-accent">Серии {loc.episodes} · {modelStageLabel(loc.id)}</p>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-fg/90">{loc.blurb}</p>
         <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">{loc.note}</p>
         {loc.links.length > 0 && (
