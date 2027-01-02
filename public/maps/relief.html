@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Черноводдя · Рельеф региона</title>
+<meta name="theme-color" content="#0a181e">
+<style>
+:root{color-scheme:dark;--bg:#08161d;--paper:#101f25;--edge:#2c3e44;--fg:#f3f1e6;--muted:#a8bec2;--hot:#f8d08a;font:16px system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg)}
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}header,main,.tools,.controls,.row,.segment,summary{display:flex;align-items:center}header{flex:none;min-height:78px;padding:12px 24px;padding-top:max(env(safe-area-inset-top),12px);border-bottom:1px solid var(--edge);background:var(--paper);gap:15px}
+.brand{width:46px;height:46px;flex:none}h1{margin:0;font-size:24px;font-weight:630;line-height:1.18;letter-spacing:-.035em}.sub{font-size:12px;font-weight:660;letter-spacing:.16em;text-transform:uppercase;color:var(--hot);margin-bottom:5px}
+button,select,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;text-decoration:none}a,button,select{min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--edge);background:#132730;border-radius:8px;padding:0 14px;font-size:15px;font-weight:560}
+button:hover,a:hover,select:hover{background:#1e3740;border-color:#527079}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,#canvas:focus-visible{outline:2px solid var(--hot);outline-offset:-3px}
+.tools{gap:10px;margin-left:auto}.download{background:var(--hot);color:#151d20;border:0;gap:8px}.download:hover{background:#ffe0a9}.download svg{width:18px}
+main{flex:1;min-height:0;align-items:stretch;position:relative}aside{width:288px;flex:none;background:var(--paper);padding:22px;overflow:auto;border-right:1px solid var(--edge);padding-bottom:max(env(safe-area-inset-bottom),22px)}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px}select{width:100%;color:var(--fg);text-overflow:ellipsis;white-space:nowrap}
+.segment{gap:7px;margin-bottom:10px}.segment button{flex:1;padding:0 7px}button[aria-pressed=true]{border-color:var(--hot);color:var(--hot);background:#2c302c}
+hr{margin:24px 0;border:0;border-top:1px solid var(--edge)}label{display:flex;align-items:center;gap:11px;min-height:44px;cursor:pointer;font-size:16px}input{margin:0;width:19px;height:19px;accent-color:var(--hot)}label i{margin-left:auto;background:var(--ink);width:19px;height:4px;border-radius:2px}
+.note{color:var(--muted);line-height:1.55;font-size:14px}.back{font-size:14px;background:none;margin-top:8px;width:100%}
+#canvas{position:relative;isolation:isolate;flex:1;min-width:0;overflow:hidden;background:#071922;touch-action:none;cursor:grab;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#canvas:active{cursor:grabbing}
+#canvas>svg,#canvas>img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.controls{position:absolute;right:max(env(safe-area-inset-right),16px);bottom:max(env(safe-area-inset-bottom),16px);padding:4px;border-radius:11px;background:#101f25ed;box-shadow:0 3px 16px #001a;border:1px solid #495e63;gap:1px}
+.controls[hidden]{display:none}.controls button{background:transparent;border:0;font-size:24px;width:44px;padding:0}.controls button:hover{background:#2a434a}.controls output{font-variant-numeric:tabular-nums;font-size:14px;text-align:center;min-width:60px}
+.mobile{display:none}#status{position:absolute;pointer-events:none;top:18px;left:50%;transform:translateX(-50%);padding:10px 15px;background:#091b23ee;border-radius:6px;color:var(--fg);text-align:center;font-size:14px;max-width:90%}#status:empty{display:none}
+@media(max-width:800px),(max-height:510px){header{min-height:62px;gap:9px;padding:9px 14px;padding-top:max(env(safe-area-inset-top),9px)}h1{font-size:20px}.brand{width:33px;height:33px}.sub{font-size:10px;letter-spacing:.11em;margin-bottom:2px}.tools{gap:6px}.tools a,.tools button{font-size:14px;padding:0 10px}.download svg,.desktop{display:none}.mobile{display:inline-flex}
+aside{display:none;position:absolute;left:0;top:0;bottom:0;z-index:4;width:min(325px,93vw);box-shadow:8px 4px 30px #001a;padding-bottom:max(20px,env(safe-area-inset-bottom))}aside.open{display:block}.controls{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}.row{justify-content:space-between;margin-bottom:12px}.row h2{margin:0}.row button{min-width:44px;font-size:21px}#quick{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:12px;min-height:54px;background:#10252cee;border-color:#495e63}}
+@media(max-width:385px){.brand{display:none}header{padding-inline:10px}.sub{font-size:9px}h1{font-size:18px}.tools a,.tools button{padding:0 8px}}
+</style>
+</head>
+<body>
+<header><svg class="brand" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="#f8d08a" stroke-width="1.6" stroke-linejoin="round"><path d="M4 12L21 3 43 9 46 25 33 44 12 40 2 28Z M10 15L22 9 38 14 39 24 30 37 16 34 9 26Z M16 18L22 15 32 18 33 24 27 30 20 28 15 24Z"/><circle cx="24" cy="22.5" r="2.3" fill="#f8d08a"/></svg>
+<div><div class="sub">Last Resort · Рельеф</div><h1>Черноводдя</h1></div>
+<div class="tools"><button class="mobile" id="menu" aria-controls="panel" aria-expanded="false">Слои</button><a class="desktop" href="Chernovoddya_Relief.svg">Открыть SVG</a><a class="download" href="Chernovoddya_Relief.svg" download="Chernovoddya_Relief.svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Скачать SVG</a></div>
+</header>
+<main>
+<aside id="panel">
+<div class="row"><h2>Масштаб</h2><button class="mobile" id="close" aria-label="Закрыть слои">×</button></div>
+<div class="segment"><button id="region" aria-pressed="true">Вся карта</button><button id="city" aria-pressed="false">Город</button></div>
+<select id="places-list" aria-label="Перейти к отметке"><option value="">11 отметок</option></select>
+<hr><h2>Слои карты</h2>
+<div id="layers"></div>
+<hr><p class="note">Север сверху. Десять уровней показывают относительную высоту рельефа. Точные отметки в метрах не заданы.</p>
+<p class="note">Масштаб меняется двумя пальцами или колёсиком. Двойное нажатие приближает точку.</p>
+<a class="mobile back" href="Chernovoddya_Relief.svg">Открыть SVG</a>
+<a class="back" href="https://chernovoddia-hub.klnkvknlk.chatgpt.site/#region">Регион в хабе Last Resort</a>
+</aside>
+<div id="canvas" tabindex="0" role="region" aria-label="Карта рельефа. Стрелки перемещают карту, плюс и минус изменяют масштаб. Ноль возвращает всю карту."><img src="Chernovoddya_Relief.svg" alt="Векторная карта кратера и побережья Черноводдя"></div>
+<div id="status" role="status"></div>
+<button id="quick" class="mobile">Город</button>
+<div class="controls"><button id="out" aria-label="Отдалить">−</button><output id="scale">100%</output><button id="in" aria-label="Приблизить">+</button></div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),stage=$('canvas'),panel=$('panel'),sel=$('places-list'),statusLine=$('status');
+let touchTime=-1000,svg,cx=768,cy=768,z=1,px=1,raf=0,focus='region',lastTap=null,gesture=null;
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),points=new Map();
+const layers=[['places','Авторские отметки','#f8d08a'],['transport','Дороги и мосты','#dad6bb'],['hydrography','Река','#56bad0'],['ice','Снег и ледники','#d8eded'],['relief','Горизонтали','#e5c99e'],['biomes','Лес и пустыня','#589c79'],['geography','Легенда и рамка','#bbcfd2']];
+function menu(yes){panel.classList.toggle('open',yes);$('menu').setAttribute('aria-expanded',String(yes))}
+$('menu').onclick=()=>menu(!panel.classList.contains('open'));$('close').onclick=()=>menu(false);
+function frame(){
+ if(!svg)return;
+ const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+ const b=Math.min(w,h),margin=b<600?4:15;
+ px=(b-2*margin)*z/1536;
+ let sw=w/px,sh=h/px;
+ const padX=Math.min(sw/2,256),padY=Math.min(sh/2,256);
+ cx=z===1?768:clamp(cx,padX,1536-padX);cy=z===1?768:clamp(cy,padY,1536-padY);
+ if(z===1)focus='region';
+ svg.setAttribute('viewBox',[cx-sw/2,cy-sh/2,sw,sh].join(' '));
+ $('scale').value=Math.round(z*100)+'%';$('region').setAttribute('aria-pressed',String(focus==='region'));$('city').setAttribute('aria-pressed',String(focus==='city'));
+ $('quick').textContent=z===1?'Город':'Вся карта';
+}
+function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})}
+function center(x,y,k,kind){cx=x;cy=y;z=k;focus=kind;if(kind!=='mark')sel.value='';menu(false);frame()}
+function whole(){center(768,768,1,'region')}
+function town(){center(768,768,4.4,'city')}
+function zoom(f,x=0,y=0){const k=clamp(z*f,1,40);frame();cx+=x*(1-z/k)/px;cy+=y*(1-z/k)/px;z=k;focus='free';sel.value='';frame()}
+$('region').onclick=whole;$('city').onclick=town;$('quick').onclick=()=>z===1?town():whole();$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);
+function loc(e){let r=stage.getBoundingClientRect();return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2}}
+function delta(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function resetGesture(){frame();let [a,b]=points.values();gesture=a?{a,b,cx,cy,z,px,start:Date.now(),moved:!!b}:null}
+stage.addEventListener('pointerdown',e=>{menu(false);if(e.pointerType!=='mouse')touchTime=Date.now();if(e.button!==0||!svg)return;stage.setPointerCapture(e.pointerId);points.set(e.pointerId,loc(e));resetGesture()});
+stage.addEventListener('pointermove',e=>{
+ if(!points.has(e.pointerId)||!gesture)return;
+ points.set(e.pointerId,loc(e));const [a,b]=points.values(),g=gesture;
+ if(!g.moved&&delta(a,g.a)<3)return;g.moved=true;focus='free';sel.value='';
+ if(b&&g.b){z=clamp(g.z*delta(a,b)/Math.max(1,delta(g.a,g.b)),1,40);
+ cx=g.cx+(g.a.x+g.b.x-(a.x+b.x)*g.z/z)/(2*g.px);cy=g.cy+(g.a.y+g.b.y-(a.y+b.y)*g.z/z)/(2*g.px)}
+ else{cx=g.cx+(g.a.x-a.x)/g.px;cy=g.cy+(g.a.y-a.y)/g.px}redraw()
+});
+function up(e){if(!points.has(e.pointerId))return;
+ if(e.type==='pointerup'&&gesture&&!gesture.moved&&Date.now()-gesture.start<320&&e.pointerType!=='mouse'){
+ let p=loc(e);if(lastTap&&Date.now()-lastTap.t<350&&delta(lastTap,p)<26){zoom(2,p.x,p.y);lastTap=null}else lastTap={...p,t:Date.now()}
+ }else lastTap=null;points.delete(e.pointerId);resetGesture();if(gesture)gesture.moved=true
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,up);
+stage.addEventListener('dblclick',e=>{if(Date.now()-touchTime<700||e.sourceCapabilities?.firesTouchEvents||e.pointerType==='touch')return;let p=loc(e);zoom(2,p.x,p.y)});
+stage.addEventListener('wheel',e=>{e.preventDefault();let p=loc(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1)*.0018,-1,1)),p.x,p.y)},{passive:false});
+stage.onkeydown=e=>{if(e.key==='+'||e.key==='=')zoom(1.5);else if(e.key==='-')zoom(1/1.5);else if(e.key==='0')whole();else if(e.key.startsWith('Arrow')){cx+=({ArrowLeft:-60,ArrowRight:60}[e.key]||0)/px;cy+=({ArrowUp:-60,ArrowDown:60}[e.key]||0)/px;focus='free';frame()}else return;e.preventDefault()};
+window.addEventListener('resize',redraw);document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+function toggle(id,show){for(const name of id==='geography'?['geography','frame']:[id])$(name).style.display=show?'':'none'}
+async function init(){
+ let r=await fetch('Chernovoddya_Relief.svg');if(!r.ok)throw Error('SVG');
+ let doc=new DOMParser().parseFromString(await r.text(),'image/svg+xml');
+ if(doc.documentElement.localName!=='svg'||doc.querySelector('parsererror,script,foreignObject,image')||!doc.getElementById('place-11'))throw Error('Format');
+ svg=document.importNode(doc.documentElement,true);svg.removeAttribute('width');svg.removeAttribute('height');stage.replaceChildren(svg);
+ for(const [id,title,col] of layers){let l=document.createElement('label'),input=document.createElement('input'),i=document.createElement('i');i.style.setProperty('--ink',col);
+ input.type='checkbox';input.id='layer-'+id;input.checked=true;input.onchange=()=>toggle(id,input.checked);l.append(input,document.createTextNode(title),i);$('layers').append(l)}
+ for(let i=1;i<=11;i++){let g=$('place-'+i);sel.add(new Option(String(i).padStart(2,'0')+' · '+g.querySelector('title').textContent,i))}
+ sel.onchange=()=>{if(!sel.value)return whole();let dot=$('place-'+sel.value).querySelector('circle');$('layer-places').checked=true;toggle('places',true);center(+dot.getAttribute('cx'),+dot.getAttribute('cy'),3.7,'mark')};
+ frame();if(location.hash==='#city')town()
+}
+init().catch(()=>{statusLine.textContent='Откройте карту напрямую в SVG.';statusLine.style.pointerEvents='auto';let a=document.createElement('a');a.href="Chernovoddya_Relief.svg";a.textContent="Открыть SVG";statusLine.append(a);$('menu').style.display='none';panel.style.display='none';document.querySelector('.controls').hidden=true;$('quick').style.display='none'});
+</script></body></html>
